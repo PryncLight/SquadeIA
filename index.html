@@ -319,6 +319,13 @@ section:not([hidden]){animation:in .25s ease-out}button:active{transform:scale(.
 .tabs .tab{padding:8px 10px;font-size:14px}@media(min-width:901px){.cw{height:calc(100vh - 250px);min-height:420px}}
 .ico{width:1.15em;height:1.15em;vertical-align:-.2em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:square;stroke-linejoin:miter;pointer-events:none;flex:none}
 .tab .ico,.ib .ico{color:var(--o)}.ib .ico{width:20px;height:20px}.ib.send{color:#fff}.ib.send .ico{color:#fff}
+#hbk{display:none!important}
+#v_teams .sb{background:#22252b;border:1px solid var(--line);border-bottom:2px solid var(--o);border-radius:6px;padding:8px 14px;color:var(--txt);font:600 15px var(--fh);text-transform:uppercase;cursor:pointer}
+#v_teams .sb:hover,#v_teams .sb.on{background:var(--o);color:#fff}#v_teams .sb:hover .ico{color:#fff}
+.pc,.pc *{-webkit-user-drag:none;user-select:none;touch-action:none}.pg,.pgl{pointer-events:none}
+.ldg{position:fixed;inset:0;z-index:999;display:grid;place-items:center;background:rgba(10,11,13,.8)}
+.ldg>div{width:min(360px,86vw);padding:20px;background:var(--panel);border:1px solid var(--o);border-radius:6px;text-align:center}
+.ldg b{display:block;font:700 22px var(--fh);text-transform:uppercase}.ldg i{display:block;height:10px;margin:14px 0 8px;background:var(--line)}.ldg u{display:block;height:100%;width:0;transition:width .3s;background:repeating-linear-gradient(-45deg,#ff5a1f 0 8px,#c23f0e 8px 16px)}.ldg span{font-size:13px;color:var(--mut)}
 </style>
 </head>
 <body>
@@ -520,6 +527,18 @@ function applyComp(o,mode){var map={},k=0;
  ps=o.postes.map(function(po,j){return{id:base+j+1,nom:String(po.nom),x:+po.x||0,y:+po.y||0,mode:po.mode||'stack',dur:+po.dur||0,loop:!!po.loop,pers:(po.pers||[]).map(function(x){return map[x]}).filter(Boolean)}});
  if(mode==='replace'){var t=curT();t.postes=ps;VW[t.id]=null}else{teams.push({id:base,nom:String(o.nom||'Équipe'),postes:ps});selT=base}
  saveT();renderT();toast('Composition « '+(o.nom||'')+' » chargée')}
+var xpBusy=false;
+async function exportComps(){if(xpBusy)return;if(!comps.length){toast('Aucune composition enregistrée');return}xpBusy=true;
+ var o=document.createElement('div');o.className='ldg';o.innerHTML='<div><b></b><i><u></u></i><span></span></div>';document.body.appendChild(o);
+ var q=function(x){return o.querySelector(x)},list=comps.slice(),fail=0,wait=function(ms){return new Promise(function(r){setTimeout(r,ms)})};
+ for(var n=0;n<list.length;n++){var c=list[n];q('b').textContent='Export '+(n+1)+' / '+list.length;q('span').textContent=c.nom;q('u').style.width=(n/list.length*100)+'%';await wait(350);
+  try{var map={};Object.keys(c.personnes||{}).forEach(function(id){var nm=String(c.personnes[id].nom).trim().toLowerCase(),p=pById(+id)||people.filter(function(x){return x.nom.trim().toLowerCase()===nm})[0];if(p)map[id]=p.id});
+   var t={id:-1,nom:c.nom,postes:c.postes.map(function(po,j){return Object.assign({},po,{id:j+1,pers:(po.pers||[]).map(function(x){return map[x]}).filter(Boolean)})})};
+   var cv=await exportCanvas(t,2),bl=await new Promise(function(r){cv.toBlob(r,'image/png')});
+   dl(bl,(n+1)+'-'+String(c.nom).replace(/[\\/:*?"<>|]+/g,'_')+'.png')}catch(e){console.warn(e);fail++}}
+ q('u').style.width='100%';q('b').textContent=fail?fail+' image(s) en échec':'Terminé';q('span').textContent=(list.length-fail)+' image(s)';await wait(1200);o.remove();xpBusy=false}
+$('v_teams').addEventListener('click',function(e){if(e.target.closest('#cx'))exportComps()});
+$('v_teams').addEventListener('dragstart',function(e){e.preventDefault()});
 function compPanel(){var rows=comps.map(function(c){var n=c.postes.length,pe=Object.keys(c.personnes||{}).length;
   return '<div class="cp"><b>'+esc(c.nom)+'</b><small>'+n+' poste'+(n>1?'s':'')+' · '+pe+' pers. · '+new Date(c.date||c.id).toLocaleDateString('fr-FR')+'</small><div class="ca"><button class="btn sm" data-cp="load" data-id="'+c.id+'">Ouvrir</button><button class="ghost sm" data-cp="rep" data-id="'+c.id+'">Remplacer l’équipe</button><button class="ghost sm" data-cp="ren" data-id="'+c.id+'">Renommer</button><button class="ghost sm" data-cp="file" data-id="'+c.id+'">Fichier</button><button class="ghost sm" data-cp="del" data-id="'+c.id+'">Supprimer</button></div></div>'}).join('');
  showDr('<button class="x" id="cl" aria-label="Fermer">×</button><div class="hd"><h2>Compositions</h2><div class="tag">Vos compositions enregistrées : choisissez-en une pour la recharger.</div></div><div class="sec"><div class="mds"><button class="btn sm" data-cp="save">+ Enregistrer l’équipe actuelle</button><button class="ghost sm" data-cp="imp">Importer un fichier</button></div></div><div class="sec">'+(rows||'<div class="tag">Aucune composition enregistrée pour le moment.</div>')+'</div>')}
@@ -548,7 +567,7 @@ function openPoste(id){var t=curT(),po=t&&t.postes.filter(function(x){return x.i
 function renderT(){var t=curT(),h='<div class="tbr">'+teams.map(function(x){return '<button class="tab'+(t&&x.id===t.id?' on':'')+'" data-team="'+x.id+'">'+esc(x.nom)+'</button>'}).join('')+'<button class="sb" id="nt">+ Équipe</button>';
  if(!t){$('v_teams').innerHTML=h+'</div><div class="empty">Aucune équipe. Créez-en une pour commencer.</div>';return}
  var n=t.postes.length,ok=t.postes.filter(function(po){return po.pers.some(pById)}).length,pe=assigned(t).length;
- h+='<span class="count">'+n+' poste'+(n>1?'s':'')+' · '+ok+' pourvu'+(ok>1?'s':'')+' · '+pe+' pers.</span><span class="sp"></span><button class="sb" id="np">+ Poste</button><button class="sb" id="cs">Enregistrer</button><button class="sb" id="ca">Tout exporter</button><button class="sb" id="cb">Compositions'+(comps.length?' ('+comps.length+')':'')+'</button><button class="sb'+(xpOpen?' on':'')+'" id="ce">Exporter l’image</button><button class="sb" id="dt">Supprimer</button></div>';
+ h+='<span class="count">'+n+' poste'+(n>1?'s':'')+' · '+ok+' pourvu'+(ok>1?'s':'')+' · '+pe+' pers.</span><span class="sp"></span><button class="sb" id="np">+ Poste</button><button class="sb" id="cs">Enregistrer</button><button class="sb" id="ca">Tout exporter</button><button class="sb" id="cx">📥 Toutes en images</button><button class="sb" id="cb">Compositions'+(comps.length?' ('+comps.length+')':'')+'</button><button class="sb'+(xpOpen?' on':'')+'" id="ce">Exporter l’image</button><button class="sb" id="dt">Supprimer</button></div>';
  h+=canvasHTML(t);$('v_teams').innerHTML=h;initView(t);if(xpOpen)xpRefresh()}
 function setView(v){if(ME&&!ADMIN&&['overview','people','teams','projects','admin'].indexOf(v)>=0)v='net';curView=v;$('v_rank').hidden=v!=='rank';$('v_me').hidden=v!=='me';$('v_adm').hidden=v!=='admin';document.body.classList.toggle('tv',v==='teams');$('v_net').hidden=v!=='net';$('v_people').hidden=v!=='people';$('v_teams').hidden=v!=='teams';$('v_proj').hidden=v!=='projects';$('v_over').hidden=v!=='overview';$('v_acad').hidden=v!=='academy';
  [].forEach.call(document.querySelectorAll('#tabs .tab'),function(b){b.classList.toggle('on',b.dataset.v===v)});
@@ -838,7 +857,7 @@ $('v_teams').addEventListener('pointerdown',function(e){var vp=e.target.closest(
  ptrs[e.pointerId]={x:e.clientX,y:e.clientY};var ks=Object.keys(ptrs);
  if(ks.length===2){cancelDrag();endPdrag(false);pan=null;pinch={d:dist([ptrs[ks[0]],ptrs[ks[1]]]),z:curV().z};return}
  var card=e.target.closest('.pc'),t=curT();
- if(card&&t&&ADMIN){var po=t.postes.filter(function(x){return x.id===+card.dataset.po})[0];if(!po)return;
+ if(card&&t&&ADMIN){e.preventDefault();var po=t.postes.filter(function(x){return x.id===+card.dataset.po})[0];if(!po)return;
   var pe=e.target.closest('[data-pid]');
   if(pe&&card.contains(pe)&&!e.target.closest('.dh,.pn,.tm,.far')){pdrag={po:po,pid:+pe.dataset.pid,card:card,x0:e.clientX,y0:e.clientY,moved:false,tgt:null,g:null}}
   else drag={po:po,card:card,x0:e.clientX,y0:e.clientY,ox:po.x,oy:po.y,moved:false};
@@ -855,6 +874,7 @@ document.addEventListener('pointermove',function(e){if(ptrs[e.pointerId])ptrs[e.
   d0.tgt=okp?pc:null;d0.swap=null;d0.copy=e.ctrlKey||e.metaKey||e.shiftKey;var tx='';
   if(d0.tgt){var tp=curT().postes.filter(function(x){return x.id===+pc.dataset.po})[0],pi=el.closest('.pi'),pe2=pi&&pc.contains(pi)?(el.closest('[data-pid]')||pc.querySelector('.st[data-p="0"],.lc.cur')):null;
    if(pe2&&pc.contains(pe2)){var sp=+pe2.dataset.pid;if(sp!==d0.pid&&!d0.copy&&tp.pers.indexOf(sp)>=0&&d0.po.pers.indexOf(sp)<0&&tp.pers.indexOf(d0.pid)<0)d0.swap=sp}
+   if(!d0.swap&&!d0.copy&&tp.pers.length===1&&d0.po.pers.indexOf(tp.pers[0])<0&&tp.pers.indexOf(d0.pid)<0)d0.swap=tp.pers[0];
    var sn=d0.swap&&pById(d0.swap);tx=d0.swap?'⇄ Échanger avec '+(sn?sn.nom.split(' ')[0]:''):(d0.copy?'＋ Copier vers ':'→ Affecter à ')+tp.nom;
    d0.tgt.classList.add('drop');d0.tgt.classList.toggle('swap',!!d0.swap)}
   if(!d0.l){d0.l=document.createElement('div');d0.l.className='pgl';document.body.appendChild(d0.l)}
