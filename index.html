@@ -1016,14 +1016,14 @@ var SDB={sb:null,init:async function(c){var get=function(src){return new Promise
  load:async function(){var sb=this.sb,C=null,old={},url='./__docs_'+ME.uid,col='key,owner,updated_at';
   try{C=await caches.open('sq-data');var h=await C.match(url);if(h)old=await h.json()}catch(e){}
   var both=await Promise.all([sb.from('docs').select(col).not('key','like','msg:%'),sb.from('docs').select(col).like('key','msg:%').order('key',{ascending:false}).limit(400)]),r1=both[0],r2=both[1];
-  if(r1.error||r2.error)return Object.keys(old).map(function(k){return{key:k,v:old[k].v,o:old[k].o}});
-  var list=r1.data.concat(r2.data),need=list.filter(function(d){return !old[d.key]||old[d.key].t!==d.updated_at}).map(function(d){return d.key}),got={},now={};
+  this.ok=!(r1.error||r2.error);if(!this.ok)return Object.keys(old).map(function(k){return{key:k,v:old[k].v,o:old[k].o}});
+  var list=r1.data.concat(r2.data),me=this;me.seen={};me.since=me.since||'1970-01-01';list.forEach(function(d){me.seen[d.key]=d.updated_at;if(d.updated_at>me.since)me.since=d.updated_at});var need=list.filter(function(d){return !old[d.key]||old[d.key].t!==d.updated_at}).map(function(d){return d.key}),got={},now={};
   for(var i=0;i<need.length;i+=40){var r=await sb.from('docs').select('key,value').in('key',need.slice(i,i+40));(r.data||[]).forEach(function(d){got[d.key]=d.value})}
   list.forEach(function(d){if(d.key in got)now[d.key]={t:d.updated_at,v:got[d.key],o:d.owner};else if(old[d.key])now[d.key]={t:old[d.key].t,v:old[d.key].v,o:d.owner}});
   try{if(C)await C.put(url,new Response(JSON.stringify(now)))}catch(e){}
   return Object.keys(now).map(function(k){return{key:k,v:now[k].v,o:now[k].o}})},
- put:async function(k,v){var u=await this.sb.from('docs').update({value:v}).eq('key',k).select('key');if(u.error){this.bad=k,console.warn('sync',u.error.message);return}if(u.data&&u.data.length)return;
-  var r=await this.sb.from('docs').insert({key:k,value:v,owner:ME.uid});if(r.error)this.bad=k,console.warn('sync',r.error.message)},
+ put:async function(k,v){var u=await this.sb.from('docs').update({value:v}).eq('key',k).select('key');if(u.error){this.bad=k,this.err=u.error,console.warn('sync',u.error.message);return}if(u.data&&u.data.length)return;
+  var r=await this.sb.from('docs').insert({key:k,value:v,owner:ME.uid});if(r.error)this.bad=k,this.err=r.error,console.warn('sync',r.error.message)},
  assign:async function(k,v,uid){var r=await this.sb.from('docs').update({value:v,owner:uid}).eq('key',k);if(r.error)throw r.error},
  del:async function(k){await this.sb.from('docs').delete().eq('key',k)},
  users:async function(){var me=this,r=await this.sb.from('profiles').select('*');return(r.data||[]).map(function(p){return me.pr(p)})},
@@ -1031,7 +1031,7 @@ var SDB={sb:null,init:async function(c){var get=function(src){return new Promise
  requestReset:async function(id){await this.sb.rpc('request_reset',{p_ident:id})},
  resetPw:async function(uid,pw){var r=await this.sb.rpc('admin_set_password',{target:uid,newpw:pw});if(r.error)throw new Error('Réinitialisation impossible : relancez le script SQL à jour dans Supabase.')},
  changePw:async function(pw){var r=await this.sb.auth.updateUser({password:pw});if(r.error)throw r.error},
- on:function(cb){this.sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},function(x){if(x.eventType==='DELETE')cb({key:x.old.key,v:null});else cb({key:x.new.key,v:x.new.value,o:x.new.owner})}).subscribe()}};
+ on:function(cb){this.sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},function(x){if(x.eventType==='DELETE')cb({key:x.old.key,v:null});else if(!beat(x.new.key))cb({key:x.new.key,v:x.new.value,o:x.new.owner})}).subscribe(function(st){SDB.live=st==='SUBSCRIBED'})}};
 var sbOut=SDB.signOut;SDB.signOut=async function(){try{await caches.delete('sq-data')}catch(e){}return sbOut.apply(this,arguments)};
 var DB;
 var DEAD={on:function(){},restore:async function(){return null},signOut:async function(){},signIn:async function(){throw new Error('Serveur injoignable : rechargez la page.')},signUp:async function(){throw new Error('Serveur injoignable : rechargez la page.')},requestReset:async function(){throw new Error('Serveur injoignable : rechargez la page.')}};
@@ -1265,9 +1265,29 @@ function renderMe(){var el=$('v_me'),p=myP();if(!p){el.innerHTML='<div class="em
  +'<h4>En ligne maintenant ('+on.length+')</h4><div class="onl">'+(on.map(function(q){return '<button data-who="'+q.id+'"><span class="awi" data-pf="'+q.id+'">'+av(q)+'</span>'+esc(q.nom.split(' ')[0])+'</button>'}).join('')||'<span class="tag">Personne d’autre pour le moment.</span>')+'</div></div>'}
 function onPaint(){var st=$('onst');if(!st){st=document.createElement('style');st.id='onst';document.head.appendChild(st)}
  st.textContent=people.filter(function(q){return q.uid&&ONL[q.uid]}).map(function(q){return '.awi[data-pf="'+q.id+'"]{border-radius:50%;box-shadow:0 0 0 2px var(--panel),0 0 0 4px #3ecf8e}b[data-pf="'+q.id+'"]::after{content:" ●";color:#3ecf8e}'}).join('');if(curView==='me')renderMe()}
-setInterval(function(){var live=DB===SDB&&SDB.sb&&ME&&ME.approved;
- if(!live){if(onCh){SDB.sb.removeChannel(onCh);onCh=null;ONL={};onPaint()}return}if(onCh)return;
- var c=onCh=SDB.sb.channel('online',{config:{presence:{key:ME.uid}}});c.on('presence',{event:'sync'},function(){ONL=c.presenceState();onPaint()}).subscribe(function(x){if(x==='SUBSCRIBED')c.track({})})},3000);
+var SEENON={},syncOn=false,lastPoll=0,lastBeat=0,lastFull=Date.now(),busyS=false;
+function beat(k){if(k.indexOf('rx:on:')!==0)return false;var u=k.slice(6);if(ME&&u!==ME.uid){SEENON[u]=Date.now();if(!ONL[u]){ONL[u]=1;onPaint()}}return true}
+function outbox(){try{return JSON.parse(localStorage.getItem('sq_out_'+ME.uid))||{}}catch(e){return{}}}
+function saveOut(o){try{localStorage.setItem('sq_out_'+ME.uid,JSON.stringify(o))}catch(e){}}
+var put0=SDB.put;SDB.put=async function(k,v){this.err=null;try{await put0.call(this,k,v)}catch(e){this.bad=k;this.err=e}
+ var er=this.err,o=outbox();if(k.indexOf('rx:on:')===0){this.bad=null;return}
+ if(!er){if(k in o){delete o[k];saveOut(o)}return}
+ if(!er.code){o[k]=v;saveOut(o);toast('📶 Pas de réseau : envoi réessayé automatiquement')}else toast('⚠️ Refusé par la base : '+er.message)};
+async function poll(){var sb=SDB.sb,from=new Date(Date.parse(SDB.since||0)-30000).toISOString();
+ var r=await sb.from('docs').select('key,updated_at').gt('updated_at',from).order('updated_at').limit(200);if(r.error)return;
+ var need=r.data.filter(function(d){return SDB.seen[d.key]!==d.updated_at});need.forEach(function(d){beat(d.key)});
+ var keys=need.map(function(d){return d.key}).filter(function(k){return k.indexOf('rx:on:')!==0});
+ if(keys.length){var g=await sb.from('docs').select('key,value,owner').in('key',keys);if(g.error)return;g.data.forEach(function(d){onRemote({key:d.key,v:d.value,o:d.owner})})}
+ need.forEach(function(d){SDB.seen[d.key]=d.updated_at;if(d.updated_at>SDB.since)SDB.since=d.updated_at})}
+async function resync(){var d=await DB.load();if(!SDB.ok)return;var has={},o=outbox();d.forEach(function(x){has[x.key]=1;if(!(x.key in o))onRemote(x)});
+ Object.keys(CACHE).forEach(function(k){if(!has[k]&&!(k in o)&&!PEND[k]&&k.indexOf('msg:')!==0)onRemote({key:k,v:null})})}
+async function tick(force){if(!syncOn||busyS||document.hidden||!ME)return;busyS=true;var now=Date.now();
+ try{if(now-lastBeat>60000){lastBeat=now;await SDB.put('rx:on:'+ME.uid,{at:now})}
+  Object.keys(SEENON).forEach(function(u){if(now-SEENON[u]>150000){delete SEENON[u];delete ONL[u];onPaint()}});
+  if(force||now-lastPoll>(SDB.live?60000:15000)){lastPoll=now;var o=outbox(),ks=Object.keys(o);for(var i=0;i<ks.length;i++)await SDB.put(ks[i],o[ks[i]]);
+   if(force&&now-lastFull>120000){lastFull=now;await resync()}else await poll()}
+ }catch(e){console.warn(e)}busyS=false}
+setInterval(tick,5000);document.addEventListener('visibilitychange',function(){if(!document.hidden)tick(true)});window.addEventListener('online',function(){tick(true)});
 $('v_me').addEventListener('click',function(e){var b=e.target.closest('[data-who]');if(b)showProfile(+b.dataset.who)});
 $('v_me').addEventListener('click',function(e){var b=e.target.closest('button');if(!b)return;if(b.id==='me_e'&&myP())openForm(myP());else if(b.id==='me_p')pwPanel();else if(b.dataset.sk){aSel=b.dataset.sk;aAdd=false;setView('academy')}});
 function onRemote(ev){var old=CACHE[ev.key];if(ev.v==null){if(!old)return;delete CACHE[ev.key];delete snapJ[ev.key]}else{if(old&&sj(old.v)===sj(ev.v))return;CACHE[ev.key]={v:ev.v,o:ev.o};snapJ[ev.key]=sj(ev.v)}
@@ -1334,7 +1354,7 @@ function boot(on){var b=$('boot');clearTimeout(bootT);b.style.display=on?'flex':
  bootT=setTimeout(function(){$('boot_t').textContent='Connexion trop lente ou bloquée par ce réseau.';$('boot_r').hidden=false},20000)}
 var auth0=showAuth,pend0=showPending,enter0=enter;
 showAuth=function(){auth0();boot(false)};showPending=function(){pend0();boot(false)};
-enter=async function(u){boot(true);try{await enter0(u);boot(false)}catch(e){console.warn(e);$('boot_t').textContent='Chargement impossible.';$('boot_r').hidden=false}};
+enter=async function(u){boot(true);try{await enter0(u);boot(false);if(DB===SDB&&ME&&ME.approved){syncOn=true;ONL[ME.uid]=1;onPaint();tick()}}catch(e){console.warn(e);$('boot_t').textContent='Chargement impossible.';$('boot_r').hidden=false}};
 boot(true);
 (async function start(){var demo=/[?&]demo=1/.test(location.search);
  if(!demo){try{await SDB.init(DEF_CFG);DB=SDB}catch(e){DB=DEAD;showAuth();authMsg('Connexion au serveur impossible. Vérifiez votre connexion Internet, puis rechargez la page.');return}}
