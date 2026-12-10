@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Squad.AI — Gestion d’équipes</title>
-<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
 <link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#121316">
 <style>
 :root{--bg:#0d0d0f;--panel:#17171a;--line:#2a2a2f;--txt:#f2f2f2;--mut:#9a9aa3;--o:#ff7a1a;--y:#ffc21a;--g:linear-gradient(90deg,#ff7a1a,#ffc21a);
@@ -339,9 +339,10 @@ section:not([hidden]){animation:in .25s ease-out}button:active{transform:scale(.
 #inst{position:fixed;right:12px;bottom:76px;z-index:60}
 @media(max-width:700px){body{padding-bottom:70px}#tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;margin:0;flex-wrap:nowrap;overflow-x:auto;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
 #tabs .tab{flex:1 0 76px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:8px 4px}#tabs .ico{width:22px;height:22px}header{padding-top:8px;padding-bottom:8px}.cw{height:calc(100dvh - 160px);min-height:360px}}
+.tap{display:block;margin:4px 0;padding:10px 14px;background:var(--bg);border:1px dashed var(--o);border-radius:6px;color:var(--txt);font-size:13px;cursor:pointer}
 </style>
 </head>
-<body>
+<body><div id="boot" style="position:fixed;inset:0;z-index:1000;background:#121316;color:#ff5a1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:700 26px sans-serif;text-align:center;padding:20px">SQUAD.AI<i></i><span id="boot_t">Connexion…</span><button id="boot_r" hidden onclick="location.reload()">Réessayer</button></div>
 <header><div class="logo">SQUAD.AI</div><button class="ghost" id="hbk">Sauvegarde</button><button class="ghost" id="rkb">Classements</button><button class="btn" id="add">+ Ajouter</button><span class="tag" id="me"></span><button class="ghost" id="lo">Déconnexion</button></header>
 <main>
 <nav class="tabs" id="tabs"><button class="tab" data-v="net"><span class="ti">💬</span><span class="tl">Messages</span><i class="bdn" id="nb_net"></i></button><button class="tab" data-v="rank"><span class="ti">🏆</span><span class="tl">Classement</span><i class="bdn" id="nb_rank"></i></button><button class="tab" data-v="academy"><span class="ti">🎓</span><span class="tl">Apprendre</span><i class="bdn" id="nb_academy"></i></button><button class="tab" data-v="me"><span class="ti">👤</span><span class="tl">Profil</span><i class="bdn" id="nb_me"></i></button><button class="tab" data-v="overview"><span class="ti">📊</span><span class="tl">Aperçu</span><i class="bdn" id="nb_overview"></i></button><button class="tab" data-v="people"><span class="ti">👥</span><span class="tl">Personnes</span><i class="bdn" id="nb_people"></i></button><button class="tab" data-v="teams"><span class="ti">🧩</span><span class="tl">Équipes</span><i class="bdn" id="nb_teams"></i></button><button class="tab" data-v="projects"><span class="ti">📁</span><span class="tl">Projets</span><i class="bdn" id="nb_projects"></i></button><button class="tab" data-v="admin"><span class="ti">🛡️</span><span class="tl">Admin</span><i class="bdn" id="nb_admin"></i></button></nav>
@@ -1001,7 +1002,8 @@ var LDB={U:function(){return JSON.parse(localStorage.getItem('sq_u')||'[]')},SU:
  changePw:async function(pw){var h=await hsh(pw),u=this.U();u.forEach(function(x){if(x.uid===ME.uid){x.h=h;x.reset=false}});this.SU(u)},
  on:function(cb){window.addEventListener('storage',function(e){if(e.key!=='sq_docs')return;var o=JSON.parse(e.oldValue||'{}'),n=JSON.parse(e.newValue||'{}');
   Object.keys(n).forEach(function(k){if(sj(n[k])!==sj(o[k]))cb({key:k,v:n[k].v,o:n[k].o})});Object.keys(o).forEach(function(k){if(!(k in n))cb({key:k,v:null})})})}};
-var SDB={sb:null,init:async function(c){await new Promise(function(ok,ko){var t=document.createElement('script');t.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';t.onload=ok;t.onerror=function(){ko(new Error('Impossible de charger Supabase (connexion internet ?).'))};document.head.appendChild(t)});this.sb=supabase.createClient(c.url,c.key)},
+var SDB={sb:null,init:async function(c){var get=function(src){return new Promise(function(ok,ko){var t=document.createElement('script');t.crossOrigin='anonymous';t.src=src;var fail=function(){t.remove();ko(new Error('Chargement impossible'))},w=setTimeout(fail,9000);t.onload=function(){clearTimeout(w);ok()};t.onerror=function(){clearTimeout(w);fail()};document.head.appendChild(t)})},p='@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
+  try{await get('https://cdn.jsdelivr.net/npm/'+p)}catch(e){await get('https://unpkg.com/'+p)}this.sb=supabase.createClient(c.url,c.key)},
  pr:function(p){return{uid:p.uid,ident:p.ident,nom:p.nom,role:p.role,approved:p.approved,reset:!!p.reset_requested}},
  prof:async function(u){var q=function(sb){return sb.from('profiles').select('*').eq('uid',u.id).maybeSingle()},r=await q(this.sb);
   if(r.error&&/permission|42501/i.test((r.error.code||'')+' '+r.error.message))throw new Error('Permission refusée sur la table « profiles » : exécutez le script SQL à jour (il contient maintenant les GRANT), puis réessayez.');
@@ -1013,7 +1015,7 @@ var SDB={sb:null,init:async function(c){await new Promise(function(ok,ko){var t=
  signOut:async function(){await this.sb.auth.signOut()},
  load:async function(){var sb=this.sb,C=null,old={},url='./__docs_'+ME.uid,col='key,owner,updated_at';
   try{C=await caches.open('sq-data');var h=await C.match(url);if(h)old=await h.json()}catch(e){}
-  var r1=await sb.from('docs').select(col).not('key','like','msg:%'),r2=await sb.from('docs').select(col).like('key','msg:%').order('key',{ascending:false}).limit(400);
+  var both=await Promise.all([sb.from('docs').select(col).not('key','like','msg:%'),sb.from('docs').select(col).like('key','msg:%').order('key',{ascending:false}).limit(400)]),r1=both[0],r2=both[1];
   if(r1.error||r2.error)return Object.keys(old).map(function(k){return{key:k,v:old[k].v,o:old[k].o}});
   var list=r1.data.concat(r2.data),need=list.filter(function(d){return !old[d.key]||old[d.key].t!==d.updated_at}).map(function(d){return d.key}),got={},now={};
   for(var i=0;i<need.length;i+=40){var r=await sb.from('docs').select('key,value').in('key',need.slice(i,i+40));(r.data||[]).forEach(function(d){got[d.key]=d.value})}
@@ -1031,8 +1033,9 @@ var SDB={sb:null,init:async function(c){await new Promise(function(ok,ko){var t=
  changePw:async function(pw){var r=await this.sb.auth.updateUser({password:pw});if(r.error)throw r.error},
  on:function(cb){this.sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},function(x){if(x.eventType==='DELETE')cb({key:x.old.key,v:null});else cb({key:x.new.key,v:x.new.value,o:x.new.owner})}).subscribe()}};
 var sbOut=SDB.signOut;SDB.signOut=async function(){try{await caches.delete('sq-data')}catch(e){}return sbOut.apply(this,arguments)};
-var DB=LDB;
-var DEAD={restore:async function(){return null},signOut:async function(){},signIn:async function(){throw new Error('Serveur injoignable : rechargez la page.')},signUp:async function(){throw new Error('Serveur injoignable : rechargez la page.')},requestReset:async function(){throw new Error('Serveur injoignable : rechargez la page.')}};
+var DB;
+var DEAD={on:function(){},restore:async function(){return null},signOut:async function(){},signIn:async function(){throw new Error('Serveur injoignable : rechargez la page.')},signUp:async function(){throw new Error('Serveur injoignable : rechargez la page.')},requestReset:async function(){throw new Error('Serveur injoignable : rechargez la page.')}};
+DB=/[?&]demo=1/.test(location.search)?LDB:DEAD;
 function isAdm(p){return !!p&&!!p.uid&&USERS.some(function(u){return u.uid===p.uid&&u.role==='admin'&&u.approved})}
 function bdg(p){return isAdm(p)?'<span class="adb">ADMIN</span>':''}
 function canEdit(p){return !!ME&&(ADMIN||p.uid===ME.uid)}
@@ -1103,9 +1106,9 @@ function renderRail(){var el=$('n_rail');if(!el)return;
 function fmtTxt(t){return esc(t).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener noreferrer">$1</a>')}
 function safeSrc(u){return /^(data:(image|audio)\/[a-z0-9.+-]+(;[a-z0-9=.+-]+)*;base64,|https:\/\/)/i.test(u||'')?esc(u):''}
 function reacts(k){var m={};Object.keys(CACHE).forEach(function(x){if(x.indexOf('rx:'+k+':')===0){var v=CACHE[x].v;(m[v.e]=m[v.e]||[]).push(v.uid)}});return m}
-function msgHTML(k,v,cont){var p=pById(v.pid),rx=reacts(k),ad=isAdm(p),src=safeSrc(v.d||v.u);
+function msgHTML(k,v,cont){var p=pById(v.pid),rx=reacts(k),ad=isAdm(p),src=safeSrc(v.d||MED[k]||''),tap=!src&&(v.m||v.u);
  return '<div class="m'+(Date.now()-BORN[k]<500?' pp':'')+(PEND[k]?' up':'')+(cont?' c':' first')+(ad?' adm':'')+'" data-k="'+esc(k)+'">'+(cont?'':'<span class="awi" data-pf="'+v.pid+'">'+(p?av(p):'?')+'</span>')+'<div style="min-width:0">'+(cont?'':'<div class="hd2"><b data-pf="'+v.pid+'">'+esc(p?p.nom:v.nom)+'</b>'+bdg(p)+'<small>'+fmtT(v.at)+'</small></div>')
-  +(v.rp?'<div class="qt"><b>'+esc(v.rp.n)+'</b> '+esc(v.rp.t)+'</div>':'')+((v.t==='img'||v.t==='gif')&&src?'<img class="mimg" src="'+src+'" alt="" loading="lazy">':'')+(v.t==='aud'&&src?'<audio controls preload="none" src="'+src+'"></audio>':'')+(v.txt?'<div class="tx">'+fmtTxt(v.txt)+'</div>':'')
+  +(v.rp?'<div class="qt"><b>'+esc(v.rp.n)+'</b> '+esc(v.rp.t)+'</div>':'')+(tap?'<button class="tap" data-med="'+esc(k)+'">'+(v.t==='aud'?'🎤 Vocal':'🖼️ '+(v.t==='gif'?'GIF':'Image'))+(v.m?' · '+v.m+' Ko':'')+' · toucher pour voir</button>':'')+((v.t==='img'||v.t==='gif')&&src?'<img class="mimg" src="'+src+'" alt="" loading="lazy">':'')+(v.t==='aud'&&src?'<audio controls preload="none" src="'+src+'"></audio>':'')+(v.txt?'<div class="tx">'+fmtTxt(v.txt)+'</div>':'')
   +'<div class="rxs">'+Object.keys(rx).map(function(e){return '<button class="rxc'+(rx[e].indexOf(ME.uid)>=0?' on':'')+'" data-rx="'+e+'" data-k="'+esc(k)+'">'+e+' '+rx[e].length+'</button>'}).join('')+'</div></div>'
   +'<div class="mt"><button class="ib" data-q="'+esc(k)+'" title="Réagir">😊</button><button class="ib" data-rp="'+esc(k)+'" title="Répondre">↩️</button>'+((ADMIN||v.uid===ME.uid)?'<button class="ib" data-md="'+esc(k)+'" title="Supprimer">🗑️</button>':'')+'</div></div>'}
 function renderMsgs(){var c=$('n_msgs');if(!c||!room)return;var last=null,h='',ks=roomMsgs(room).slice(-200);
@@ -1122,6 +1125,12 @@ function renderNet(){var el=$('v_net'),old=$('n_in'),dr=old?old.value:'';if(!ME)
  $('n_in').value=dr;meCard();renderRail();renderHead();renderMsgs();renderReply();markSeen(room);updBadges()}
 function meCard(){var el=$('n_me'),p=myP();if(!el||!p)return;var rk=gRank(p.id),sk=(p.sk||[]).slice().sort(function(a,b){return b.l-a.l}).slice(0,4);
  el.innerHTML='<div class="awi" data-pf="'+p.id+'">'+av(p)+'</div><b class="mn">'+esc(p.nom)+'</b><div class="ml"><span>#'+rk.r+' / '+rk.n+'</span><b>'+rk.pts+' pts</b></div>'+sk.map(function(z){var mx=1;people.forEach(function(q){(q.sk||[]).forEach(function(y){if(y.n===z.n&&y.l>mx)mx=y.l})});return '<div class="ml"><span>'+esc(z.n)+'</span><span>'+z.l+'</span></div><i><u style="width:'+Math.min(100,z.l/mx*100)+'%"></u></i>'}).join('')}
+var MED={};
+async function getMed(k){var m=CACHE[k]&&CACHE[k].v;if(!m)return;if(!m.m){MED[k]=m.u;return renderMsgs()}
+ var url='./__med_'+encodeURIComponent(k),C=null,d='';try{C=await caches.open('sq-data');var h=await C.match(url);if(h)d=await h.text()}catch(e){}
+ if(!d){var r=await SDB.sb.from('media').select('d').eq('key',k).maybeSingle();d=r.data&&r.data.d;if(!d){toast(r.error?'⚠️ Chargement impossible':'Média supprimé');return}try{if(C)await C.put(url,new Response(d))}catch(e){}}
+ MED[k]=d;renderMsgs()}
+$('v_net').addEventListener('click',function(e){var b=e.target.closest('[data-med]');if(!b)return;b.disabled=true;b.textContent='Chargement…';getMed(b.dataset.med).catch(function(){toast('⚠️ Chargement impossible');renderMsgs()})});
 var PEND={},BORN={},bornRoom=null;
 function renderReply(){var el=$('n_rp');if(el)el.innerHTML=replyTo?'<div class="rp">↩️ <b>'+esc(replyTo.n)+'</b> '+esc(replyTo.t)+'<button class="ib" data-c="rpx">✕</button></div>':''}
 function openRoom(r){room=r;replyTo=null;$('n_msgs')&&($('n_msgs').dataset.i='');renderNet()}
@@ -1131,8 +1140,9 @@ function sendMsg(extra){var i=$('n_in'),t=(i?i.value:'').trim(),me=myP();if(!me|
  if(!extra){var m=t.match(IMGURL);if(m){v.t='gif';v.u=m[1];v.txt=''}}
  if(replyTo){v.rp=replyTo;replyTo=null}
  if(JSON.stringify(v).length>420000){toast('Fichier trop lourd');return}
- var k='msg:'+room+':'+String(Date.now())+':'+Math.random().toString(36).slice(2,5);CACHE[k]={v:v,o:ME.uid};snapJ[k]=sj(v);PEND[k]=1;
- var end=function(ok){delete PEND[k];if(!ok||DB.bad===k){DB.bad=null;toast('⚠️ Envoi échoué')}renderMsgs()};DB.put(k,v).then(function(){end(true)},function(){end(false)});if(i){i.value='';i.style.height=''}popK='';var pp=$('n_pop');if(pp)pp.hidden=true;renderReply();renderMsgs();markSeen(room);renderRail()}
+ var k='msg:'+room+':'+String(Date.now())+':'+Math.random().toString(36).slice(2,5);var send=function(){CACHE[k]={v:v,o:ME.uid};snapJ[k]=sj(v);PEND[k]=1;
+ var end=function(ok){delete PEND[k];if(!ok||DB.bad===k){DB.bad=null;toast('⚠️ Envoi échoué')}renderMsgs()};DB.put(k,v).then(function(){end(true)},function(){end(false)});renderMsgs();renderRail()};
+ if(v.d&&DB===SDB){busy(true);var keep=function(r){busy(false);if(r&&!r.error){MED[k]=v.d;v.m=Math.ceil(v.d.length/1024);delete v.d}send()};SDB.sb.from('media').insert({key:k,d:v.d,owner:ME.uid}).then(keep,function(){keep()})}else send();if(i){i.value='';i.style.height=''}popK='';var pp=$('n_pop');if(pp)pp.hidden=true;renderReply();renderMsgs();markSeen(room);renderRail()}
 function shrinkImg(f,mx,q){return new Promise(function(ok,ko){var fr=new FileReader();fr.onload=function(){var im=new Image();im.onload=function(){var k=Math.min(1,mx/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',q))};im.onerror=function(){ko(new Error('Image illisible'))};im.src=fr.result};fr.onerror=ko;fr.readAsDataURL(f)})}
 function busy(on){var c=$('n_comp');if(c)c.classList.toggle('busy',on)}
 function sendFile(f){var cap=($('n_in').value||'').trim();$('n_in').value='';
@@ -1181,9 +1191,9 @@ function importOld(t){var o;try{o=JSON.parse(t)}catch(e){toast('Texte invalide :
  pushAcademy();var c=0;if(Array.isArray(o.comps)&&o.comps.length){comps=o.comps;saveComps();c=comps.length}
  toast(n+' module'+(n>1?'s':'')+' importé'+(n>1?'s':'')+(c?' · '+c+' composition'+(c>1?'s':''):''));renderAdm()}
 function oldCard(){return ADMIN?'<details class="imp"><summary>📥 <b>Importer l’ancienne Académie</b> (modules, validations, compositions)</summary><div class="tag" style="margin:8px 0">1) Dans l’ANCIEN programme (onglet ouvert) : touche <b>F12</b> → <b>Console</b> → collez cette commande puis Entrée. 2) Revenez ici, collez (Ctrl+V) dans la zone, puis cliquez Importer.</div><code>'+esc(OLDCMD)+'</code><div class="mds"><button class="ghost sm" id="imp_c">Copier la commande</button></div><textarea id="imp_t" placeholder="Collez ici le résultat…"></textarea><div class="mds"><button class="btn sm" id="imp_b">Importer</button></div></details>':''}
-function storeCard(){if(!ADMIN)return '';var n=0,m=0,old=Date.now()-12096e5,o=0;Object.keys(CACHE).forEach(function(k){if(k.indexOf('msg:')===0){var v=CACHE[k].v,l=JSON.stringify(v).length;n++;m+=l;if(v.d&&v.at<old)o++}});
+function storeCard(){if(!ADMIN)return '';var n=0,m=0,old=Date.now()-12096e5,o=0;Object.keys(CACHE).forEach(function(k){if(k.indexOf('msg:')===0){var v=CACHE[k].v,l=JSON.stringify(v).length;n++;m+=l+(v.m||0)*1024;if((v.d||v.m)&&v.at<old)o++}});
  return '<div class="ad2 me"><span style="font-size:26px">💾</span><div><b>Espace des messages</b><br><small>'+n+' messages · '+(m/1048576).toFixed(1)+' Mo utilisés sur 500 Mo (base gratuite) · '+o+' médias de plus de 14 jours</small></div><div class="ca"><button class="ghost sm" id="st_p">🧹 Supprimer les vieux médias</button></div></div>'}
-function purgeMedia(){var old=Date.now()-12096e5,c=0;Object.keys(CACHE).forEach(function(k){if(k.indexOf('msg:')===0){var v=CACHE[k].v;if(v.d&&v.at<old){rem(k);c++}}});toast(c+' média'+(c>1?'s':'')+' supprimé'+(c>1?'s':''));renderAdm()}
+function purgeMedia(){var old=Date.now()-12096e5,c=0;Object.keys(CACHE).forEach(function(k){if(k.indexOf('msg:')===0){var v=CACHE[k].v;if((v.d||v.m)&&v.at<old){rem(k);c++}}});toast(c+' média'+(c>1?'s':'')+' supprimé'+(c>1?'s':''));renderAdm()}
 function genPw(){var a='abcdefghjkmnpqrstuvwxyz23456789',r=new Uint32Array(8);(window.crypto||{getRandomValues:function(x){for(var i=0;i<x.length;i++)x[i]=Math.random()*4e9}}).getRandomValues(r);return Array.prototype.map.call(r,function(x){return a[x%a.length]}).join('')}
 function resetHTML(){var a=USERS.filter(function(u){return u.reset&&u.approved&&u.uid!==ME.uid});return a.length?'<h4>Mots de passe oubliés ('+a.length+')</h4>'+a.map(function(u){return '<div class="lg"><b>'+esc(u.nom)+'</b> <small>'+esc(u.ident)+'</small><div class="ca"><button class="btn sm" data-rs="'+u.uid+'">Réinitialiser</button></div></div>'}).join(''):''}
 function showTemp(u,pw){showDr('<button class="x" id="cl" aria-label="Fermer">×</button><div class="hd"><h2>Mot de passe provisoire</h2><div class="tag">Pour '+esc(u.nom)+' ('+esc(u.ident)+')</div></div><div class="sec"><div style="font:700 30px/1.2 monospace;letter-spacing:.12em;text-align:center;color:var(--y);padding:18px;border:1px dashed var(--y);border-radius:12px;user-select:all" id="tp_v">'+esc(pw)+'</div><div class="tag" style="margin-top:10px">Transmettez-le-lui en privé (SMS, WhatsApp…). Il se connecte avec, puis le change dans Réseau → « Mot de passe ». Ce mot de passe ne sera plus affiché après fermeture.</div></div><div class="mds"><button class="btn sm" id="tp_c">Copier</button></div>');
@@ -1319,6 +1329,13 @@ $('auth').addEventListener('click',async function(e){var b=e.target.closest('but
    var u3=amode==='up'?await DB.signUp(id,pw,nom):await DB.signIn(id,pw);enter(u3)}catch(x){var m=String(x.message||'Erreur');if(/already (been )?registered|already exists/i.test(m)){amode='in';authUI();authMsg('Ce compte existe déjà : utilisez « Connexion » avec le même identifiant et mot de passe. Si « Profil introuvable » s’affiche, relancez le script SQL à jour dans Supabase.')}else if(/signups? (are )?disabled|not allowed/i.test(m)){authMsg('Inscriptions désactivées dans Supabase. Diagnostic ci-dessous.');runDiag()}else if(/fetch|network|load failed/i.test(m)){authMsg('Impossible de joindre le serveur Supabase. Diagnostic ci-dessous.');runDiag()}else authMsg(m)}}});
 $('au_p').addEventListener('keydown',function(e){if(e.key==='Enter')$('au_go').click()});
 $('lo').onclick=async function(){await DB.signOut();location.reload()};
+var bootT=null;
+function boot(on){var b=$('boot');clearTimeout(bootT);b.style.display=on?'flex':'none';if(!on)return;$('boot_t').textContent='Connexion…';$('boot_r').hidden=true;
+ bootT=setTimeout(function(){$('boot_t').textContent='Connexion trop lente ou bloquée par ce réseau.';$('boot_r').hidden=false},20000)}
+var auth0=showAuth,pend0=showPending,enter0=enter;
+showAuth=function(){auth0();boot(false)};showPending=function(){pend0();boot(false)};
+enter=async function(u){boot(true);try{await enter0(u);boot(false)}catch(e){console.warn(e);$('boot_t').textContent='Chargement impossible.';$('boot_r').hidden=false}};
+boot(true);
 (async function start(){var demo=/[?&]demo=1/.test(location.search);
  if(!demo){try{await SDB.init(DEF_CFG);DB=SDB}catch(e){DB=DEAD;showAuth();authMsg('Connexion au serveur impossible. Vérifiez votre connexion Internet, puis rechargez la page.');return}}
  var u=null;try{u=await DB.restore()}catch(e){}if(u)enter(u);else showAuth()})();
