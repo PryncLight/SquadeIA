@@ -6,6 +6,7 @@
 <title>Squad.AI — Gestion d’équipes</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#121316">
 <style>
 :root{--bg:#0d0d0f;--panel:#17171a;--line:#2a2a2f;--txt:#f2f2f2;--mut:#9a9aa3;--o:#ff7a1a;--y:#ffc21a;--g:linear-gradient(90deg,#ff7a1a,#ffc21a);
 --fh:'Orbitron',system-ui,sans-serif;--fb:'Inter',system-ui,sans-serif;color-scheme:dark;box-sizing:border-box;
@@ -335,6 +336,9 @@ section:not([hidden]){animation:in .25s ease-out}button:active{transform:scale(.
 .onl{display:flex;flex-wrap:wrap;gap:12px}.onl button{background:none;border:0;color:var(--txt);display:flex;flex-direction:column;align-items:center;gap:6px}.onl .awi{width:48px;height:48px}.onl .awi>*{width:100%;height:100%}
 .prop{background:var(--panel);border:1px solid var(--o);border-radius:6px;padding:12px;margin-bottom:12px}.prop>div{display:flex;gap:8px;align-items:center;margin-top:10px;flex-wrap:wrap}.prop span{flex:1;min-width:150px}.prop small{display:block;color:var(--mut)}
 .pdn{font:700 11px sans-serif;background:var(--o);color:#fff;border-radius:9px;padding:1px 6px;margin-left:6px}.pdn[hidden]{display:none}
+#inst{position:fixed;right:12px;bottom:76px;z-index:60}
+@media(max-width:700px){body{padding-bottom:70px}#tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;margin:0;flex-wrap:nowrap;overflow-x:auto;background:var(--panel);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+#tabs .tab{flex:1 0 76px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;padding:8px 4px}#tabs .ico{width:22px;height:22px}header{padding-top:8px;padding-bottom:8px}.cw{height:calc(100dvh - 160px);min-height:360px}}
 </style>
 </head>
 <body>
@@ -1007,7 +1011,15 @@ var SDB={sb:null,init:async function(c){await new Promise(function(ok,ko){var t=
  signIn:async function(id,pw){var r=await this.sb.auth.signInWithPassword({email:pseudo(id,1)||'',password:pw});if(r.error)throw new Error('Identifiant ou mot de passe incorrect.');return this.prof(r.data.user)},
  restore:async function(){var r=await this.sb.auth.getSession();return r.data.session?this.prof(r.data.session.user):null},
  signOut:async function(){await this.sb.auth.signOut()},
- load:async function(){var a=[],f=function(r){(r.data||[]).forEach(function(d){a.push({key:d.key,v:d.value,o:d.owner})})};f(await this.sb.from('docs').select('key,value,owner').not('key','like','msg:%'));f(await this.sb.from('docs').select('key,value,owner').like('key','msg:%').order('key',{ascending:false}).limit(400));return a},
+ load:async function(){var sb=this.sb,C=null,old={},url='./__docs_'+ME.uid,col='key,owner,updated_at';
+  try{C=await caches.open('sq-data');var h=await C.match(url);if(h)old=await h.json()}catch(e){}
+  var r1=await sb.from('docs').select(col).not('key','like','msg:%'),r2=await sb.from('docs').select(col).like('key','msg:%').order('key',{ascending:false}).limit(400);
+  if(r1.error||r2.error)return Object.keys(old).map(function(k){return{key:k,v:old[k].v,o:old[k].o}});
+  var list=r1.data.concat(r2.data),need=list.filter(function(d){return !old[d.key]||old[d.key].t!==d.updated_at}).map(function(d){return d.key}),got={},now={};
+  for(var i=0;i<need.length;i+=40){var r=await sb.from('docs').select('key,value').in('key',need.slice(i,i+40));(r.data||[]).forEach(function(d){got[d.key]=d.value})}
+  list.forEach(function(d){if(d.key in got)now[d.key]={t:d.updated_at,v:got[d.key],o:d.owner};else if(old[d.key])now[d.key]={t:old[d.key].t,v:old[d.key].v,o:d.owner}});
+  try{if(C)await C.put(url,new Response(JSON.stringify(now)))}catch(e){}
+  return Object.keys(now).map(function(k){return{key:k,v:now[k].v,o:now[k].o}})},
  put:async function(k,v){var u=await this.sb.from('docs').update({value:v}).eq('key',k).select('key');if(u.error){this.bad=k,console.warn('sync',u.error.message);return}if(u.data&&u.data.length)return;
   var r=await this.sb.from('docs').insert({key:k,value:v,owner:ME.uid});if(r.error)this.bad=k,console.warn('sync',r.error.message)},
  assign:async function(k,v,uid){var r=await this.sb.from('docs').update({value:v,owner:uid}).eq('key',k);if(r.error)throw r.error},
@@ -1018,6 +1030,7 @@ var SDB={sb:null,init:async function(c){await new Promise(function(ok,ko){var t=
  resetPw:async function(uid,pw){var r=await this.sb.rpc('admin_set_password',{target:uid,newpw:pw});if(r.error)throw new Error('Réinitialisation impossible : relancez le script SQL à jour dans Supabase.')},
  changePw:async function(pw){var r=await this.sb.auth.updateUser({password:pw});if(r.error)throw r.error},
  on:function(cb){this.sb.channel('docs').on('postgres_changes',{event:'*',schema:'public',table:'docs'},function(x){if(x.eventType==='DELETE')cb({key:x.old.key,v:null});else cb({key:x.new.key,v:x.new.value,o:x.new.owner})}).subscribe()}};
+var sbOut=SDB.signOut;SDB.signOut=async function(){try{await caches.delete('sq-data')}catch(e){}return sbOut.apply(this,arguments)};
 var DB=LDB;
 var DEAD={restore:async function(){return null},signOut:async function(){},signIn:async function(){throw new Error('Serveur injoignable : rechargez la page.')},signUp:async function(){throw new Error('Serveur injoignable : rechargez la page.')},requestReset:async function(){throw new Error('Serveur injoignable : rechargez la page.')}};
 function isAdm(p){return !!p&&!!p.uid&&USERS.some(function(u){return u.uid===p.uid&&u.role==='admin'&&u.approved})}
@@ -1339,6 +1352,10 @@ function fix(root){var w=document.createTreeWalker(root,4),l=[],n=root.nodeType=
    v.setAttribute('viewBox','0 0 24 24');v.setAttribute('class','ico');v.setAttribute('aria-hidden','true');p.setAttribute('d',P[m[1]]);v.appendChild(p);r.parentNode.insertBefore(v,r);t=r}})}
 new MutationObserver(function(ms){ms.forEach(function(x){if(x.type==='characterData')fix(x.target);else x.addedNodes.forEach(function(n){if(n.isConnected)fix(n)})})}).observe(document.body,{childList:true,subtree:true,characterData:true});
 fix(document.body)})();
+</script>
+<script>
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();var b=document.createElement('button');b.id='inst';b.className='btn sm';b.textContent='📥 Installer l’appli';b.onclick=function(){e.prompt();b.remove()};document.body.appendChild(b)});
 </script>
 </body>
 </html>
