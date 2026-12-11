@@ -521,14 +521,14 @@ async function exportCanvas(t,sc){pxy(t);var ps=t.postes,M=40,x0=1e9,y0=1e9,x1=-
  ps.forEach(function(p){var z=psz(p);x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x+z.w);y1=Math.max(y1,p.y+z.h)});if(!ps.length){x0=y0=0;x1=CW;y1=CH}
  var all=[];ps.forEach(function(po){plist(po).forEach(function(p){if(p.photo)all.push(p.photo)})});await Promise.all(all.map(loadImg));
  var cv=document.createElement('canvas');cv.width=Math.round((x1-x0+2*M)*sc);cv.height=Math.round((y1-y0+2*M)*sc);
- var c=cv.getContext('2d');c.scale(sc,sc);c.fillStyle='#0d0d0f';c.fillRect(0,0,cv.width/sc,cv.height/sc);c.translate(M-x0,M-y0);
+ var c=cv.getContext('2d');c.scale(sc,sc);c.fillStyle=(t.event?'#161004':'#0d0d0f');c.fillRect(0,0,cv.width/sc,cv.height/sc);c.translate(M-x0,M-y0);
  ps.forEach(function(po){var z=psz(po),x=po.x,y=po.y,w=z.w,h=z.h,B=28,f=plist(po),ix=x+1,iy=y+1,iw=w-2,ih=h-B-1;
-  rr(c,x,y,w,h,10);c.fillStyle='#17171a';c.fill();c.strokeStyle='#2a2a2f';c.lineWidth=1.5;c.stroke();
+  rr(c,x,y,w,h,10);c.fillStyle=(t.event?'#3a2c0c':'#17171a');c.fill();c.strokeStyle=(t.event?'#d4a63a':'#2a2a2f');c.lineWidth=1.5;c.stroke();
   if(!f.length){c.fillStyle='#9a9aa3';c.font='500 13px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('Poste libre',x+w/2,y+ih/2)}
   else if(f.length===1)tile(c,f[0],ix,iy,iw,ih,14);
   else{var n=f.length,cols=Math.max(1,Math.ceil(Math.sqrt(n*iw/ih))),rows=Math.ceil(n/cols),g=3,tw=(iw-g*(cols+1))/cols,th=(ih-g*(rows+1))/rows,fs=Math.max(8,Math.min(13,tw/7));
    f.forEach(function(p,i){tile(c,p,ix+g+(i%cols)*(tw+g),iy+g+Math.floor(i/cols)*(th+g),tw,th,fs)})}
-  c.fillStyle='#2a2a2f';c.fillRect(x+1,y+h-B,w-2,1.5);c.fillStyle='#f2f2f2';c.font='500 10px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(fitTxt(c,po.nom.toUpperCase(),w-12),x+w/2,y+h-B/2+1)});
+  c.fillStyle=(t.event?'#d4a63a':'#2a2a2f');c.fillRect(x+1,y+h-B,w-2,1.5);c.fillStyle='#f2f2f2';c.font='500 10px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(fitTxt(c,po.nom.toUpperCase(),w-12),x+w/2,y+h-B/2+1)});
  return cv}
 async function xpRefresh(){var t=curT(),c=$('xpc');if(!t||!c)return;var cv=await exportCanvas(t,1);c=$('xpc');if(!c)return;var k=Math.min(240/cv.width,170/cv.height);c.width=Math.max(1,Math.round(cv.width*k));c.height=Math.max(1,Math.round(cv.height*k));
  var x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(cv,0,0,c.width,c.height);var i=$('xpi');if(i)i.textContent=cv.width*2+' × '+cv.height*2+' px · '+xpFmt.toUpperCase()}
@@ -693,6 +693,20 @@ function doImport(){var b=$('bk_i'),o;
  catalog=loadCat();teams=o.teams.teams;selT=o.teams.sel;projects=o.projects.projects;selP=o.projects.sel;if(Array.isArray(o.comps)){comps=o.comps;saveComps()}if(o.academy&&o.academy.skills){acad=o.academy;if(!Array.isArray(acad.log))acad.log=[];saveA()}VW={};
  store();storeCat();saveT();saveP();render();closeAll();renderO();if(ADMIN)pushAcademy();if(!$('v_teams').hidden)renderT();toast('Données restaurées')}
 function skl(){$('sk_list').innerHTML=tmp.map(function(s,i){return '<span class="chip">'+esc(s.n)+' · '+s.l+' <button type="button" class="rm" data-i="'+i+'" aria-label="Retirer">×</button></span>'}).join('')}
+var sklBase=skl;skl=function(){sklBase();var box=$('sk_add').parentNode,m=!!ME&&!ADMIN,pk=$('sk_pick');
+ [].forEach.call(box.children,function(c){if(c.id!=='sk_pick')c.style.display=m?'none':''});
+ if(!m){if(pk)pk.remove();return}
+ if(!pk){pk=document.createElement('div');pk.id='sk_pick';pk.style.cssText='display:flex;gap:8px;width:100%';box.appendChild(pk)}
+ pk.innerHTML='<select style="flex:1;min-width:0"><option value="">Choisir un skill…</option>'+aSkills().map(function(n){return '<option>'+esc(n)+'</option>'}).join('')+'</select><button type="button" class="ghost">🎓 Évaluer</button>';
+ pk.querySelector('button').onclick=function(){var v=pk.querySelector('select').value;if(v)evalSk(v);else toast('Choisissez un skill')};
+ [].forEach.call($('sk_list').querySelectorAll('.chip'),function(c,i){var b=document.createElement('button');b.type='button';b.className='rm';b.textContent='🎓';b.title='Évaluer';b.onclick=function(e){e.stopPropagation();evalSk(tmp[i].n)};c.insertBefore(b,c.querySelector('.rm'))})};
+function evalSk(name){var me=myP();if(!me){toast('Enregistrez d’abord votre fiche');return}
+ if(!tmp.some(function(z){return norm(z.n)===norm(name)})){var x0=aGet(name);tmp.push({n:name,l:x0?aEarn(x0,me.id):0});skl()}
+ var x=aGet(name),mods=x?x.modules:[],o=document.createElement('div');o.className='ldg';o.style.zIndex=9999;
+ o.innerHTML='<div class="anf" style="max-height:80vh;overflow:auto"><b>'+esc(name)+'</b>'+(mods.length?'<small>Cochez ce que vous savez faire : une demande de validation est envoyée.</small>'+mods.map(function(m){var done=!!(m.done&&m.done[me.id]),c=CACHE['acq:'+m.id+':'+me.id];return '<label style="display:flex;gap:10px;align-items:center;padding:8px 0"><input type="checkbox" style="width:20px;height:20px;flex:none" data-m="'+m.id+'"'+(done||c?' checked':'')+(done?' disabled':'')+'><span style="flex:1">'+esc(m.nom)+'</span><small>+'+m.pts+(done?' ✅':'')+'</small></label>'}).join(''):'<small>Aucun programme pour ce skill pour l’instant.</small>')+'<button type="button" class="btn">Fermer</button></div>';
+ o.onchange=function(e){var id=+e.target.dataset.m;if(!id)return;var k='acq:'+id+':'+me.id;if(e.target.checked){put(k,{mid:id,pid:me.id,st:'requested',at:Date.now()});toast('Demande envoyée')}else rem(k)};
+ o.onclick=function(e){e.stopPropagation();if(e.target.tagName==='BUTTON'){o.remove();rebuild()}};
+ document.body.appendChild(o)}
 function addSk(){var v=$('f_sk').value.trim().replace(/\s+/g,' ');if(!v)return;
  var ex=findSk(v),n=ex||(v.charAt(0).toUpperCase()+v.slice(1)),l=parseInt($('f_lv').value,10);if(!(l>0))l=1;
  var d=tmp.filter(function(s){return norm(s.n)===norm(n)})[0];
@@ -981,12 +995,12 @@ $('v_acad').addEventListener('click',function(e){var b=e.target.closest('button'
  if(b.dataset.ap){$('a_mp').value=b.dataset.ap;return}
  if(b.id==='a_ok'){var nm=$('a_mn').value.trim().replace(/\s+/g,' '),pt=parseInt($('a_mp').value,10),m=$('a_msg');
   if(!nm||!(pt>=1)){m.hidden=false;m.textContent='Un nom et un barème (au moins 1 point) sont nécessaires.';return}
-  var by=+$('a_mb').value,id=Date.now(),nmS=x?x.name:aSel;put('mod:'+id,Object.assign({id:id,skill:nmS,nom:nm,pts:Math.min(500,pt),by:by,at:Date.now()},ADMIN?{}:{pending:true}));if(!ADMIN)toast('Proposition envoyée à l’admin');
+  var by=+$('a_mb').value,id=Date.now(),nmS=x?x.name:aSel;put('mod:'+id,Object.assign({id:id,skill:nmS,nom:nm,pts:Math.min(500,pt),by:by,at:Date.now()},ADMIN?{}:{pending:true}));if(!ADMIN)toast('Proposition envoyée au coordinateur');
   if($('a_md').checked)put('acq:'+id+':'+by,{mid:id,pid:by,st:ADMIN?'valid':'requested',at:Date.now()});
   aAdd=false;rebuild();renderA();toast('« '+nm+' » ajouté : +'+Math.min(500,pt)+' pts disponibles pour tous');return}
  if(b.dataset.at){var m2=mid('at');if(!m2||!who)return;var k='acq:'+m2.id+':'+who.id,me=myP();
   if(ADMIN){if(m2.done[who.id])rem(k);else{put(k,{mid:m2.id,pid:who.id,st:'valid',at:Date.now()});toast(who.nom.split(' ')[0]+' : +'+m2.pts+' pts en '+x.name)}}
-  else if(me&&me.id===who.id&&!m2.done[who.id]){if(m2.req[who.id])rem(k);else{put(k,{mid:m2.id,pid:who.id,st:'requested',at:Date.now()});toast('Demande envoyée à l’admin')}}
+  else if(me&&me.id===who.id&&!m2.done[who.id]){if(m2.req[who.id])rem(k);else{put(k,{mid:m2.id,pid:who.id,st:'requested',at:Date.now()});toast('Demande envoyée au coordinateur')}}
   rebuild();renderA();return}
  if(b.dataset.ae&&ADMIN){var m3=mid('ae');if(!m3)return;askName('Barème de « '+m3.nom+' »','Points',function(v){var n=parseInt(v,10),o=CACHE['mod:'+m3.id];if(n>=1&&o){put('mod:'+m3.id,Object.assign({},o.v,{pts:Math.min(500,n)}));rebuild()}renderA()});$('m2i').value=m3.pts;$('m2i').select();return}
  if(b.dataset.ad&&ADMIN){var m4=mid('ad');if(!m4)return;if(confirm('Supprimer le module « '+m4.nom+' » ? Les points associés seront retirés.')){rem('mod:'+m4.id);Object.keys(CACHE).forEach(function(k){if(k.indexOf('acq:'+m4.id+':')===0)rem(k)});rebuild();renderA()}}});
@@ -1049,7 +1063,7 @@ var DB;
 var DEAD={on:function(){},restore:async function(){return null},signOut:async function(){},signIn:async function(){throw new Error('Serveur injoignable : rechargez la page.')},signUp:async function(){throw new Error('Serveur injoignable : rechargez la page.')},requestReset:async function(){throw new Error('Serveur injoignable : rechargez la page.')}};
 DB=/[?&]demo=1/.test(location.search)?LDB:DEAD;
 function isAdm(p){return !!p&&!!p.uid&&USERS.some(function(u){return u.uid===p.uid&&u.role==='admin'&&u.approved})}
-function bdg(p){return isAdm(p)?'<span class="adb">ADMIN</span>':''}
+function bdg(p){return isAdm(p)?'<span class="adb">COORDINATEUR</span>':''}
 function canEdit(p){return !!ME&&(ADMIN||p.uid===ME.uid)}
 function myP(){return ME?people.filter(function(p){return p.uid===ME.uid})[0]:null}
 function put(k,v){CACHE[k]={v:v,o:ME.uid};snapJ[k]=sj(v);DB.put(k,v)}
@@ -1086,7 +1100,7 @@ function nodeBtns(m,who,dn){var pn=!!(m.req&&m.req[who.id]),me=myP(),mine=me&&me
 function pendHTML(){if(!ADMIN)return '';var a=[];Object.keys(acad.skills).forEach(function(k){var x=acad.skills[k];x.modules.forEach(function(m){Object.keys(m.req||{}).forEach(function(pid){var p=pById(+pid);if(p)a.push({x:x,m:m,p:p})})})});
  return '<h4>Demandes de validation ('+a.length+')</h4>'+(a.length?a.map(function(r){var k=r.m.id+':'+r.p.id;return '<div class="lg"><b>'+esc(r.p.nom)+'</b> · '+esc(r.m.nom)+' <small>('+esc(r.x.name)+' · +'+r.m.pts+')</small><div class="ca"><button class="btn sm" data-rv="'+k+'">Valider</button><button class="ghost sm" data-rr="'+k+'">Refuser</button></div></div>'}).join(''):'<div class="tag">Aucune demande.</div>')}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-rv],[data-rr],[data-rq]');if(!b||!ME)return;
- if(b.dataset.rq){var me=myP();if(me){put('acq:'+b.dataset.rq+':'+me.id,{mid:+b.dataset.rq,pid:me.id,st:'requested',at:Date.now()});toast('Demande envoyée à l’admin')}}
+ if(b.dataset.rq){var me=myP();if(me){put('acq:'+b.dataset.rq+':'+me.id,{mid:+b.dataset.rq,pid:me.id,st:'requested',at:Date.now()});toast('Demande envoyée au coordinateur')}}
  else if(ADMIN){var a=(b.dataset.rv||b.dataset.rr).split(':'),k='acq:'+a[0]+':'+a[1];if(b.dataset.rv)put(k,{mid:+a[0],pid:+a[1],st:'valid',at:Date.now()});else rem(k)}
  refreshAll()});
 function showProfile(pid){var p=pById(pid);if(!p)return;var priv=ADMIN||(ME&&p.uid===ME.uid),rk=gRank(pid),sk=(p.sk||[]).slice().sort(function(a,b){return b.l-a.l});
@@ -1161,16 +1175,25 @@ function recs(){return Object.keys(CACHE).filter(function(k){return k.indexOf('r
 function myRecKeys(){var pre='rec:'+ME.uid+':'+new Date().toISOString().slice(0,7)+':';return [1,2].map(function(n){return pre+n}).filter(function(k){return !CACHE[k]})}
 function renderCompo(c){var me=myP(),free=myRecKeys().length,all=recs(),y=c.scrollTop;
  var st=function(v){return v.st==='valid'?'✅ Acceptée':v.st==='no'?'✕ Refusée':'⏳ En attente'};
- var list=(comps||[]).map(function(o){var nm=function(id){var q=pById(id);return q?q.nom:(o.personnes&&o.personnes[id]&&o.personnes[id].nom)||'?'},mine=function(id){return me&&(id===me.id||String(nm(id)).trim().toLowerCase()===me.nom.trim().toLowerCase())};
+ var list=(comps||[]).filter(function(o){return !o.event}).map(function(o){var nm=function(id){var q=pById(id);return q?q.nom:(o.personnes&&o.personnes[id]&&o.personnes[id].nom)||'?'},mine=function(id){return me&&(id===me.id||String(nm(id)).trim().toLowerCase()===me.nom.trim().toLowerCase())};
   return{o:o,nm:nm,mine:mine,in:(o.postes||[]).some(function(po){return (po.pers||[]).some(mine)})}}).sort(function(a,b){return b.in-a.in||b.o.id-a.o.id});
  var h=ADMIN?all.filter(function(r){return r.v.st==='requested'}).map(function(r){var q=pById(r.v.pid);return '<div class="cmp mine"><b>Réclamation de '+esc(q?q.nom:'Membre')+'</b><small>'+esc(r.v.cn)+'</small><p>'+esc(r.v.motif)+'</p><div><button class="btn sm" data-rok="'+r.k+'">✅ Accepter</button> <button class="ghost sm" data-rno="'+r.k+'">✕ Refuser</button></div></div>'}).join(''):'';
  h+=list.map(function(x){var own=all.filter(function(r){return r.k.indexOf('rec:'+ME.uid+':')===0&&r.v.comp===x.o.id});
-  return '<div class="cmp'+(x.in?' mine':'')+'"><h3>'+esc(x.o.nom)+(x.in?'<i class="pdn">VOUS Y ÊTES</i>':'')+'</h3>'+(x.o.postes||[]).map(function(po){return '<div class="cpl"><span>'+esc(po.nom)+'</span><div>'+((po.pers||[]).map(function(id){return '<b class="'+(x.mine(id)?'me':'')+'">'+esc(x.nm(id))+'</b>'}).join('')||'—')+'</div></div>'}).join('')
+  return '<div class="cmp'+(x.in?' mine':'')+'" data-comp="'+x.o.id+'"><h3>'+esc(x.o.nom)+(x.in?'<i class="pdn">VOUS Y ÊTES</i>':'')+'</h3>'+(x.o.postes||[]).map(function(po){return '<div class="cpl"><span>'+esc(po.nom)+'</span><div>'+((po.pers||[]).map(function(id){return '<b class="'+(x.mine(id)?'me':'')+'">'+esc(x.nm(id))+'</b>'}).join('')||'—')+'</div></div>'}).join('')
   +own.map(function(r){return '<small>Réclamation « '+esc(r.v.motif)+' » : <strong>'+st(r.v)+'</strong></small>'}).join('')
   +(x.in?'<button class="ghost sm" data-rec="'+x.o.id+'"'+(free?'':' disabled')+'>⚠️ Réclamation ('+free+' / 2 ce mois)</button>':'')+'</div>'}).join('')||'<div class="tag">Aucune composition publiée.</div>';
  c.innerHTML=h;c.scrollTop=y}
+var gridC={},compoBase=renderCompo;renderCompo=function(c){compoBase(c);paintGrids(c)};
+function paintGrids(c){[].forEach.call(c.querySelectorAll('[data-comp]'),function(card){
+ var o=(comps||[]).filter(function(z){return String(z.id)===card.dataset.comp})[0];if(!o||!(o.postes||[]).length)return;
+ var key=JSON.stringify(o)+JSON.stringify(Object.keys(o.personnes||{}).map(function(i){var p=pById(+i);return p?p.nom+(p.photo||'').length:''}));
+ function show(url){if(!card.isConnected||card.querySelector('img.grd'))return;var im=new Image();im.className='grd';im.src=url;im.alt=o.nom;im.style.cssText='width:100%;border-radius:10px;cursor:zoom-in;display:block;margin:8px 0';
+  im.onclick=function(){var z=document.createElement('div');z.style.cssText='position:fixed;inset:0;z-index:9999;background:#000e;overflow:auto';z.innerHTML='<img src="'+url+'" style="min-width:100%;max-width:none;width:900px;display:block">';z.onclick=function(){z.remove()};document.body.appendChild(z)};
+  card.insertBefore(im,card.querySelector('h3').nextSibling);if((o.postes||[]).every(function(po){return (po.pers||[]).every(pById)}))[].forEach.call(card.querySelectorAll('.cpl'),function(l){l.style.display='none'})}
+ if(gridC[key])return show(gridC[key]);
+ exportCanvas(JSON.parse(JSON.stringify(o)),1).then(function(cv){show(gridC[key]=cv.toDataURL('image/jpeg',.85))}).catch(function(e){console.warn('grille',e)})})}
 $('v_net').addEventListener('click',function(e){var b=e.target.closest('[data-rec],[data-rok],[data-rno]');if(!b)return;var d=b.dataset;
- if(d.rec){var o=comps.filter(function(x){return String(x.id)===d.rec})[0];if(o)askName('Réclamation : '+o.nom,'Motif',function(m){var k=myRecKeys()[0];m=String(m||'').trim();if(!k){toast('Limite de 2 réclamations ce mois');return}if(!m)return;put(k,{st:'requested',comp:o.id,cn:o.nom,pid:myP().id,motif:m.slice(0,200),at:Date.now()});toast('Réclamation envoyée à l’admin');renderMsgs()});return}
+ if(d.rec){var o=comps.filter(function(x){return String(x.id)===d.rec})[0];if(o)askName('Réclamation : '+o.nom,'Motif',function(m){var k=myRecKeys()[0];m=String(m||'').trim();if(!k){toast('Limite de 2 réclamations ce mois');return}if(!m)return;put(k,{st:'requested',comp:o.id,cn:o.nom,pid:myP().id,motif:m.slice(0,200),at:Date.now()});toast('Réclamation envoyée au coordinateur');renderMsgs()});return}
  var k=d.rok||d.rno;if(!ADMIN||!CACHE[k])return;put(k,Object.assign({},CACHE[k].v,{st:d.rok?'valid':'no'}));renderRail();renderMsgs()});
 var recSig=null;
 setInterval(function(){if(!ME||!ME.approved)return;var r=recs(),sig=JSON.stringify([comps,r.map(function(x){return x.v})]);if(sig===recSig)return;
@@ -1264,7 +1287,68 @@ function linkPerson(uid,pid){var k='person:'+pid,c=CACHE[k];if(!c)return Promise
 function pendMods(){return Object.keys(CACHE).filter(function(k){return k.indexOf('mod:')===0&&CACHE[k].v.pending&&(ADMIN||CACHE[k].o===ME.uid)})}
 function propBox(){var el=$('v_acad'),l=ME?pendMods():[];if(!el||!l.length)return;
  el.insertAdjacentHTML('afterbegin','<div class="prop"><b>⏳ '+(ADMIN?'Propositions à approuver':'Mes propositions en attente')+' ('+l.length+')</b>'+l.map(function(k){var v=CACHE[k].v,p=pById(v.by);return '<div><span><b>'+esc(v.nom)+'</b><small>'+esc(v.skill)+' · '+v.pts+' pts'+(ADMIN&&p?' · '+esc(p.nom):'')+'</small></span>'+(ADMIN?'<button class="btn sm" data-yes="'+v.id+'">✅ Approuver</button>':'')+'<button class="ghost sm" data-no="'+v.id+'" title="Retirer">✕</button></div>'}).join('')+'</div>')}
-var baseRenderA=renderA;renderA=function(){baseRenderA();propBox()};
+var propBase=propBox;propBox=function(){propBase();var el=$('v_acad');if(!el||!ME)return;
+ var l=Object.keys(CACHE).filter(function(k){return k.indexOf('skp:')===0}),h=ADMIN?'':'<button class="btn sm" data-skn="1">＋ Proposer un nouveau skill</button>';
+ h+=l.map(function(k){var v=CACHE[k].v,p=pById(v.by);return '<div><span><b>'+esc(v.nom)+'</b><small>'+v.mods.map(function(m){return esc(m.nom)+' (+'+m.pts+')'}).join(', ')+(p?' · '+esc(p.nom):'')+'</small></span>'+(ADMIN?'<button class="btn sm" data-sky="'+k+'">✅ Approuver</button>':'<small>⏳ En attente</small>')+'<button class="ghost sm" data-skx="'+k+'">✕</button></div>'}).join('');
+ if(h)el.insertAdjacentHTML('afterbegin','<div class="prop">'+h+'</div>')};
+function skForm(){var me=myP();if(!me){toast('Enregistrez d’abord votre fiche');return}
+ var row='<p style="display:flex;gap:8px"><input class="sn_m" placeholder="Programme" maxlength="60" style="flex:1;min-width:0"><input class="sn_p" type="number" min="1" max="500" placeholder="Pts" style="width:80px"></p>',o=document.createElement('div');o.className='ldg';o.style.zIndex=9999;
+ o.innerHTML='<div class="anf" style="max-height:80vh;overflow:auto"><b>Nouveau skill</b><small>Ajoutez un programme d’au moins 20 points au total. Le coordinateur doit l’approuver.</small><input id="sn_n" placeholder="Nom du skill" maxlength="40"><div id="sn_l">'+row+row+'</div><button type="button" class="ghost" data-a="row">＋ Ligne</button><b id="sn_t">0 / 20 pts</b><button type="button" class="btn" data-a="ok">Envoyer</button><button type="button" class="ghost" data-a="x">Annuler</button></div>';
+ var mods=function(){return [].map.call(o.querySelectorAll('#sn_l p'),function(p){return{nom:p.querySelector('.sn_m').value.trim(),pts:Math.min(500,Math.floor(+p.querySelector('.sn_p').value)||0)}}).filter(function(m){return m.nom&&m.pts>0})},tot=function(l){return l.reduce(function(t,m){return t+m.pts},0)};
+ o.oninput=function(){o.querySelector('#sn_t').textContent=tot(mods())+' / 20 pts'};
+ o.onclick=function(e){e.stopPropagation();var b=e.target.closest('button');if(!b)return;var a=b.dataset.a;
+  if(a==='x')o.remove();if(a==='row')o.querySelector('#sn_l').insertAdjacentHTML('beforeend',row);if(a!=='ok')return;
+  var n=o.querySelector('#sn_n').value.trim(),l=mods(),x=aGet(n);
+  if(!n||tot(l)<20){toast('Un nom et au moins 20 points');return}
+  if(x&&x.modules.length){toast('Ce skill existe déjà');return}
+  var id=Date.now();put('skp:'+id,{id:id,nom:n,mods:l,by:me.id,pending:'true'});o.remove();toast('Envoyé au coordinateur');renderA()};
+ document.body.appendChild(o)}
+$('v_acad').addEventListener('click',function(e){var b=e.target.closest('[data-skn],[data-sky],[data-skx]');if(!b)return;var d=b.dataset;
+ if(d.skn)return skForm();
+ var k=d.sky||d.skx,o=CACHE[k];if(!o)return;
+ if(d.sky){if(!ADMIN)return;var v=o.v;v.mods.forEach(function(m,i){var id=v.id+i;put('mod:'+id,{id:id,skill:v.nom,nom:m.nom,pts:m.pts,by:v.by,at:Date.now()})});put('ref:'+v.id,{skill:v.nom,pid:v.by,uid:o.o});v.mods.forEach(function(m,i){var id=v.id+i;put('acq:'+id+':'+v.by,{mid:id,pid:v.by,st:'valid',at:Date.now()})});toast('Skill ajouté')}
+ else if(!confirm('Retirer cette proposition ?'))return;
+ rem(k);rebuild();renderA()});
+function skOf(mid){var m=CACHE['mod:'+mid];return m?norm(m.v.skill):''}
+function canVal(mid,pid){if(!ME)return false;var sk=skOf(mid),p=pById(+pid),self=!!p&&p.uid===ME.uid,r=Object.keys(CACHE).filter(function(k){return k.indexOf('ref:')===0&&norm(CACHE[k].v.skill)===sk&&CACHE[k].v.uid})[0];
+ if(r){var u=CACHE[r].v.uid;return (ME.uid===u&&!self)||(ADMIN&&!!p&&p.uid===u)}
+ var s=CACHE['sup:'+ME.uid];return ADMIN||(!self&&!!s&&s.v.skills.some(function(x){return norm(x)===sk}))}
+document.addEventListener('click',function(e){var b=e.target.closest('[data-rv],[data-at]');if(!b||!ADMIN)return;var a=b.dataset.rv?b.dataset.rv.split(':'):[b.dataset.at,aWho],c=CACHE['acq:'+a[0]+':'+a[1]];
+ if(b.dataset.at&&c&&c.v.st==='valid')return;if(!canVal(a[0],a[1])){e.stopPropagation();toast('Seul le référent de ce skill peut valider')}},true);
+var propSup=propBox;propBox=function(){propSup();var el=$('v_acad');if(!el||!ME||ADMIN)return;
+ var h=Object.keys(CACHE).filter(function(k){var v=CACHE[k].v;return k.indexOf('acq:')===0&&v.st==='requested'&&canVal(v.mid,v.pid)}).map(function(k){var v=CACHE[k].v,p=pById(v.pid),m=CACHE['mod:'+v.mid].v;return '<div><span><b>'+esc(p?p.nom:'Membre')+'</b><small>'+esc(m.nom)+' · '+esc(m.skill)+'</small></span><button class="btn sm" data-vy="'+k+'">✅ Valider</button><button class="ghost sm" data-vn="'+k+'">✕</button></div>'}).join('');
+ if(h)el.insertAdjacentHTML('afterbegin','<div class="prop"><b>Demandes à valider</b>'+h+'</div>')};
+$('v_acad').addEventListener('click',function(e){var b=e.target.closest('[data-vy],[data-vn]');if(!b)return;var k=b.dataset.vy||b.dataset.vn,c=CACHE[k];if(!c)return;
+ if(b.dataset.vy)put(k,Object.assign({},c.v,{st:'valid',at:Date.now()}));else rem(k);rebuild();renderA()});
+var admBase=renderAdm;renderAdm=function(){admBase();if(!ADMIN)return;var el=$('v_adm'),us=USERS.filter(function(u){return u.approved&&u.uid!==ME.uid}),nm=function(id){var u=USERS.filter(function(x){return x.uid===id})[0];return u?u.nom:'?'};
+ el.insertAdjacentHTML('beforeend','<div class="prop"><b>⭐ Supérieurs</b><div><select id="su_u">'+us.map(function(u){return '<option value="'+u.uid+'">'+esc(u.nom)+'</option>'}).join('')+'</select><select id="su_s">'+aSkills().map(function(n){return '<option>'+esc(n)+'</option>'}).join('')+'</select><button class="btn sm" id="su_add">Nommer</button></div>'+Object.keys(CACHE).filter(function(k){return k.indexOf('sup:')===0}).map(function(k){return CACHE[k].v.skills.map(function(s){return '<div><span><b>'+esc(nm(k.slice(4)))+'</b><small>'+esc(s)+'</small></span><button class="ghost sm" data-sux="'+k+'" data-s="'+esc(s)+'">✕</button></div>'}).join('')}).join('')+'</div>')};
+$('v_adm').addEventListener('click',function(e){var b=e.target.closest('#su_add,[data-sux]');if(!b||!ADMIN)return;
+ var add=b.id==='su_add',k=add?'sup:'+$('su_u').value:b.dataset.sux,s=add?$('su_s').value:b.dataset.s;if(k==='sup:'||!s)return;
+ var l=(CACHE[k]?CACHE[k].v.skills:[]).filter(function(x){return norm(x)!==norm(s)});if(add)l.push(s);if(l.length)put(k,{skills:l});else rem(k);renderAdm()});
+function myEvents(p){return (comps||[]).filter(function(o){return o.event&&(ADMIN||o.postes.some(function(po){return po.pers.indexOf(p.id)>=0}))})}
+function dfr(d){return d.split('-').reverse().join('/')}
+var annEv=annHTML;annHTML=function(p){var free=myRecKeys().length;return myEvents(p).map(function(o){var inIt=o.postes.some(function(po){return po.pers.indexOf(p.id)>=0}),open=(new Date(o.date+'T00:00')-Date.now())>=6*864e5,mine=recs().filter(function(r){return r.k.indexOf('rec:'+ME.uid+':')===0&&r.v.comp===o.id});
+ return '<div class="ann" data-comp="'+o.id+'" style="border:2px solid #d4a63a;background:#1d1607"><h3 style="color:#f0c75e">'+esc(o.nom)+'</h3><b style="color:#f0c75e">📅 '+dfr(o.date)+'</b>'+mine.map(function(r){return '<small>Réclamation : '+(r.v.st==='valid'?'✅ Acceptée':r.v.st==='no'?'✕ Refusée':'⏳ En attente')+'</small>'}).join('')+(inIt?(open?'<button class="ghost sm" data-evr="'+o.id+'"'+(free?'':' disabled')+'>⚠️ Réclamation ('+free+' / 2 ce mois)</button>':'<small>Réclamations closes (moins de 7 jours)</small>'):'')+'</div>'}).join('')+annEv(p)};
+var meBase=renderMe;renderMe=function(){meBase();paintGrids($('v_me'))};
+$('v_me').addEventListener('click',function(e){var b=e.target.closest('[data-evr]');if(!b)return;var o=comps.filter(function(x){return String(x.id)===b.dataset.evr})[0];if(!o)return;
+ askName('Réclamation : '+o.nom,'Motif',function(m){var k=myRecKeys()[0];m=String(m||'').trim();if(!k){toast('Limite de 2 réclamations ce mois');return}if(!m)return;put(k,{st:'requested',comp:o.id,cn:o.nom,pid:myP().id,motif:m.slice(0,200),at:Date.now()});toast('Réclamation envoyée au coordinateur');renderMe()})});
+function makeEvent(pj,date){var used=[],postes=[];
+ (pj.besoins||[]).forEach(function(b){var l=pj.pers.map(pById).filter(function(p){return p&&used.indexOf(p.id)<0&&lvl(p,b.skill)>=b.niv}).sort(function(u,v){return lvl(v,b.skill)-lvl(u,b.skill)}).slice(0,b.nb||1).map(function(p){return p.id});used=used.concat(l);postes.push({nom:b.skill,pers:l})});
+ var rest=pj.pers.filter(function(id){return pById(id)&&used.indexOf(id)<0});if(rest.length)postes.push({nom:'Équipe',pers:rest});
+ postes.forEach(function(po,i){po.id=i+1;po.col=i%3;po.row=Math.floor(i/3);po.mode='stack'});
+ var old=comps.filter(function(c){return c.event&&c.project===pj.id})[0],c=compData({nom:pj.nom,postes:postes});c.id=old?old.id:Date.now();c.event=true;c.date=date;c.project=pj.id;
+ if(old)comps.splice(comps.indexOf(old),1,c);else comps.push(c);saveComps();toast('Composition d’événement publiée')}
+var pBase=renderP;renderP=function(){pBase();var el=$('v_proj'),old=$('ev_box');if(old)old.remove();var pj=curP();if(!ADMIN||!pj)return;
+ el.insertAdjacentHTML('afterbegin','<div class="prop" id="ev_box"><b>🏆 Composition d’événement</b><div><input type="date" id="ev_d"><button class="btn sm" id="ev_ok">Créer</button></div></div>');
+ $('ev_ok').onclick=function(){var d=$('ev_d').value;if(!d){toast('Choisissez la date');return}if(!pj.pers.length){toast('Affectez d’abord des personnes');return}makeEvent(pj,d)}};
+var baseRenderA=renderA,aView='';renderA=function(){var el=$('v_acad'),same=aView===aSel+'|'+aWho,d=el.querySelector('details.dnx'),open=d&&d.open,q=$('a_q'),qv=q?q.value:'',sc=[],n;
+ for(n=el;n;n=n.parentElement)sc.push([n,n.scrollTop]);
+ var inner=['.al','.ar','.who'].map(function(c){var z=el.querySelector(c);return [c,z?z.scrollTop:0,z?z.scrollLeft:0]});
+ baseRenderA();propBox();aView=aSel+'|'+aWho;
+ if(qv&&$('a_q')){$('a_q').value=qv;$('a_q').dispatchEvent(new Event('input',{bubbles:true}))}
+ if(same){if(open&&(d=el.querySelector('details.dnx')))d.open=true;[].forEach.call(el.querySelectorAll('.nd'),function(z){z.style.animation='none'})}
+ inner.forEach(function(i){var z=el.querySelector(i[0]);if(z){z.scrollTop=i[1];z.scrollLeft=i[2]}});
+ if(same)sc.forEach(function(p){p[0].scrollTop=p[1]})};
 $('v_acad').addEventListener('click',function(e){var b=e.target.closest('[data-yes],[data-no]');if(!b)return;var id=b.dataset.yes||b.dataset.no,o=CACHE['mod:'+id];if(!o)return;
  if(b.dataset.yes){if(!ADMIN)return;var v=Object.assign({},o.v);delete v.pending;v.at=Date.now();put('mod:'+id,v);toast('Module publié')}
  else{if(!confirm('Retirer la proposition « '+o.v.nom+' » ?'))return;rem('mod:'+id);Object.keys(CACHE).forEach(function(k){if(k.indexOf('acq:'+id+':')===0&&(ADMIN||CACHE[k].o===ME.uid))rem(k)})}
@@ -1273,10 +1357,10 @@ setInterval(function(){var t=document.querySelector('#tabs [data-v="academy"]');
 function pushAcademy(){Object.keys(acad.skills).forEach(function(k){var x=acad.skills[k];x.modules.forEach(function(m){put('mod:'+m.id,{id:m.id,skill:x.name,nom:m.nom,pts:m.pts,by:m.by,at:m.at});Object.keys(m.done||{}).forEach(function(pid){put('acq:'+m.id+':'+pid,{mid:m.id,pid:+pid,st:'valid',at:m.done[pid]})})})});rebuild()}
 function renderAdm(){var el=$('v_adm');if(!ADMIN){el.innerHTML='';return}
  function draw(){var pend=USERS.filter(function(u){return !u.approved}).length;
-  el.innerHTML='<div class="hero" style="margin-bottom:16px"><div class="hi"><h2>🛡️ Admin</h2><div class="adx"><span>👥 <b>'+USERS.length+'</b> comptes</span><span>⏳ <b>'+pend+'</b> en attente</span><span>🔑 <b>'+USERS.filter(function(u){return u.reset}).length+'</b> oubliés</span></div></div></div>'
+  el.innerHTML='<div class="hero" style="margin-bottom:16px"><div class="hi"><h2>🛡️ Coordinateur</h2><div class="adx"><span>👥 <b>'+USERS.length+'</b> comptes</span><span>⏳ <b>'+pend+'</b> en attente</span><span>🔑 <b>'+USERS.filter(function(u){return u.reset}).length+'</b> oubliés</span></div></div></div>'
   +storeCard()+'<details class="dnx"><summary>📦 Importer l’ancienne Académie</summary>'+oldCard()+'</details>'+(function(){var un=people.filter(function(p){return !p.uid});return un.length?'<div class="ad2 me"><span></span><div><b>Lier mon compte à une fiche existante</b><br><small>Reprenez votre ancienne fiche (skills, points) au lieu d’en avoir une nouvelle.</small></div><div class="ca"><select id="lk_s">'+un.map(function(p){return '<option value="'+p.id+'">'+esc(p.nom)+'</option>'}).join('')+'</select><button class="btn sm" id="lk_b">Lier</button></div></div>':''})()
   +USERS.slice().sort(function(a,b){return ((b.reset?1:0)-(a.reset?1:0))||(a.approved-b.approved)||((b.role==='admin')-(a.role==='admin'))||String(a.nom).localeCompare(String(b.nom),'fr')}).map(function(u){var p=people.filter(function(x){return x.uid===u.uid})[0],me=u.uid===ME.uid,ad=u.role==='admin';
-   return '<div class="ad2'+(me?' me':'')+'"><span class="awi">'+(p?av(p):'<span class="av">'+esc((u.nom||'?').slice(0,2).toUpperCase())+'</span>')+'</span><div><b>'+esc(u.nom)+'</b>'+(ad&&u.approved?'<span class="adb">ADMIN</span>':'')+(u.approved?'':' <span class="tag">· en attente</span>')+(u.reset?' <span class="adb">MOT DE PASSE OUBLIÉ</span>':'')+(me?' <span class="tag">· vous</span>':'')+'<br><small>'+esc(u.ident||'')+(hasP(u)?' · fiche « '+esc(hasP(u).nom)+' »':'')+'</small></div><div class="ca">'
+   return '<div class="ad2'+(me?' me':'')+'"><span class="awi">'+(p?av(p):'<span class="av">'+esc((u.nom||'?').slice(0,2).toUpperCase())+'</span>')+'</span><div><b>'+esc(u.nom)+'</b>'+(ad&&u.approved?'<span class="adb">COORDINATEUR</span>':'')+(u.approved?'':' <span class="tag">· en attente</span>')+(u.reset?' <span class="adb">MOT DE PASSE OUBLIÉ</span>':'')+(me?' <span class="tag">· vous</span>':'')+'<br><small>'+esc(u.ident||'')+(hasP(u)?' · fiche « '+esc(hasP(u).nom)+' »':'')+'</small></div><div class="ca">'
    +(me?'':!u.approved?linkSel(u)+'<button class="btn sm" data-ar="'+u.uid+':ok">✅ Approuver</button>':(hasP(u)?'':linkSel(u)+'<button class="ghost sm" data-ar="'+u.uid+':link">Lier</button>')+'<button class="ghost sm" data-ar="'+u.uid+':'+(ad?'demote':'promote')+'">'+(ad?'⬇️ Retirer':'⭐ Admin')+'</button><button class="ghost sm" data-ar="'+u.uid+':susp" title="Suspendre">⏸️ Bloquer</button><button class="'+(u.reset?'btn':'ghost')+' sm" data-rs="'+u.uid+'" title="Nouveau mot de passe">🔑 Code</button>')+'</div></div>'}).join('')}
  draw();DB.users().then(function(u){USERS=u;if(curView==='admin')draw()})}
 $('v_adm').addEventListener('click',function(e){if(e.target.id==='imp_c'){if(navigator.clipboard)navigator.clipboard.writeText(OLDCMD).then(function(){toast('Commande copiée')});return}if(e.target.id==='imp_b'&&ADMIN){importOld($('imp_t').value);return}if(e.target.id==='st_p'&&ADMIN){purgeMedia();return}if(e.target.id==='lk_b'&&ADMIN){var t=pById(+$('lk_s').value),m=myP();if(!t)return;put('person:'+t.id,Object.assign({},pj(t),{uid:ME.uid}));if(m&&m.id!==t.id)rem('person:'+m.id);rebuild();renderAdm();toast('Compte relié à la fiche « '+t.nom+' »');return}
@@ -1316,13 +1400,13 @@ var ptab='home';
 function anns(){return Object.keys(CACHE).filter(function(k){return k.indexOf('ann:')===0}).map(function(k){return CACHE[k].v}).sort(function(a,b){return b.at-a.at})}
 function lack(p,a){return a.needs.map(function(n){var z=(p.sk||[]).filter(function(x){return norm(x.n)===norm(n.s)})[0];return{s:n.s,l:n.l,have:z?z.l:0}}).filter(function(n){return n.have<n.l})}
 function myApp(a){var o=CACHE['app:'+a.id+':'+ME.uid];return o&&o.v}
-function annCount(p){if(ADMIN)return Object.keys(CACHE).filter(function(k){return k.indexOf('app:')===0&&CACHE[k].v.st==='requested'}).length;return myProjs(p).length+anns().filter(function(a){return !a.closed&&!myApp(a)&&!lack(p,a).length}).length}
+function annCount(p){if(ADMIN)return Object.keys(CACHE).filter(function(k){return k.indexOf('app:')===0&&CACHE[k].v.st==='requested'}).length;return myEvents(p).length+myProjs(p).length+anns().filter(function(a){return !a.closed&&!myApp(a)&&!lack(p,a).length}).length}
 function myProjs(p){return (projects||[]).filter(function(x){return (x.pers||[]).indexOf(p.id)>=0})}
 function annHTML(p){var h=ADMIN?'<button class="btn" id="an_new">＋ Annoncer un projet</button>':'';
  var mine=myProjs(p);h+=mine.map(function(x){return '<div class="ann"><h3>'+esc(x.nom)+'</h3><b>✅ Vous faites partie du projet</b><div class="chips">'+x.pers.map(pById).filter(Boolean).map(function(q){return '<span>'+esc(q.nom)+'</span>'}).join('')+'</div></div>'}).join('');
  return h+(anns().filter(function(a){return ADMIN||!a.closed||myApp(a)}).map(function(a){var miss=lack(p,a),m=myApp(a),x='';
   if(ADMIN){x=Object.keys(CACHE).filter(function(k){return k.indexOf('app:'+a.id+':')===0}).map(function(k){var v=CACHE[k].v,q=pById(v.pid);return '<div class="apl"><b>'+esc(q?q.nom:'Membre')+'</b>'+(v.st==='requested'?'<button class="btn sm" data-ap="'+k+'" data-st="valid">✅ Accepter</button><button class="ghost sm" data-ap="'+k+'" data-st="no">✕ Refuser</button>':'<span>'+(v.st==='valid'?'✅ Dans le projet':'✕ Refusé')+'</span>')+'</div>'}).join('')||'<small>Aucune candidature.</small>';x+='<button class="ghost sm" data-andel="'+a.id+'">🗑 Supprimer</button>'}
-  else if(m)x='<b>'+(m.st==='valid'?'✅ Accepté : vous faites partie du projet':m.st==='no'?'✕ Candidature non retenue':'⏳ En attente de l’admin')+'</b>';
+  else if(m)x='<b>'+(m.st==='valid'?'✅ Accepté : vous faites partie du projet':m.st==='no'?'✕ Candidature non retenue':'⏳ En attente du coordinateur')+'</b>';
   else if(!miss.length)x='<button class="btn" data-apply="'+a.id+'">🚀 Postuler</button>';
   else x='<b>À apprendre pour participer :</b>'+miss.map(function(n){var k=aGet(n.s),mods=k?k.modules.filter(function(d){return !(d.done&&d.done[p.id])}):[];return '<button class="lrn" data-sk="'+esc(n.s)+'">🎓 '+esc(n.s)+' : '+n.have+' / '+n.l+' pts'+(mods.length?'<small>'+mods.map(function(d){return esc(d.nom)+' (+'+d.pts+')'}).join(', ')+'</small>':'<small>Aucun module disponible pour l’instant</small>')+'</button>'}).join('');
   return '<div class="ann"><h3>'+esc(a.nom)+'</h3><p>'+esc(a.desc||'')+'</p><div class="chips">'+a.needs.map(function(n){return '<span>'+esc(n.s)+' ≥ '+n.l+'</span>'}).join('')+'</div>'+x+'</div>'}).join('')||(mine.length?'':'<div class="tag">Aucun projet annoncé.</div>'))}
@@ -1338,7 +1422,7 @@ $('v_me').addEventListener('click',function(e){var b=e.target.closest('button');
 var annSeen=0,annSig='';
 setInterval(function(){var t=document.querySelector('#tabs [data-v="me"]'),p=ME&&ME.approved&&myP();if(!t||!p)return;var n=annCount(p),b=t.querySelector('.pdn');if(!b){b=document.createElement('i');b.className='pdn';t.appendChild(b)}if(b.textContent!==String(n))b.textContent=n;b.hidden=!n;
  if(n>annSeen){toast(ADMIN?'📁 Nouvelle candidature':'📁 Un projet vous concerne');beep()}annSeen=n;
- var sig=JSON.stringify(Object.keys(CACHE).filter(function(k){return /^(ann|app):|^projects$/.test(k)}).map(function(k){return CACHE[k].v}));if(sig!==annSig){annSig=sig;if(curView==='me')renderMe()}},3000);
+ var sig=JSON.stringify(Object.keys(CACHE).filter(function(k){return /^(ann|app):|^(projects|comps)$/.test(k)}).map(function(k){return CACHE[k].v}));if(sig!==annSig){annSig=sig;if(curView==='me')renderMe()}},3000);
 function onPaint(){var st=$('onst');if(!st){st=document.createElement('style');st.id='onst';document.head.appendChild(st)}
  st.textContent=people.filter(function(q){return q.uid&&ONL[q.uid]}).map(function(q){return '.awi[data-on="'+q.id+'"],.awi[data-pf="'+q.id+'"]{border-radius:50%;box-shadow:0 0 0 2px var(--panel),0 0 0 4px #3ecf8e}b[data-pf="'+q.id+'"]::after{content:" ●";color:#3ecf8e}'}).join('');if(curView==='me')renderMe();onBar()}
 var SEENON={},syncOn=false,lastPoll=0,lastBeat=0,lastFull=Date.now(),busyS=false;
@@ -1397,11 +1481,11 @@ async function runDiag(){$('au_d').innerHTML='<div class="tag">Vérification du 
 function authMsg(t){var m=$('au_m');m.hidden=!t;m.textContent=t||''}
 var amode='in';
 function authUI(){var fg=amode==='fg';$('au_n').style.display=amode==='up'?'':'none';$('au_p').style.display=fg?'none':'';$('au_fg').style.display=fg?'none':'';
- $('au_go').textContent=fg?'Prévenir l’administrateur':amode==='up'?'Créer mon compte':'Se connecter';[].forEach.call(document.querySelectorAll('[data-am]'),function(b){b.classList.toggle('on',b.dataset.am===amode)});
+ $('au_go').textContent=fg?'Prévenir le coordinateur':amode==='up'?'Créer mon compte':'Se connecter';[].forEach.call(document.querySelectorAll('[data-am]'),function(b){b.classList.toggle('on',b.dataset.am===amode)});
  $('au_p').autocomplete=amode==='up'?'new-password':'current-password';
- $('au_h').textContent=fg?'Entrez votre email ou numéro : l’administrateur recevra votre demande et vous donnera un mot de passe provisoire.':amode==='up'?'Le premier compte créé devient l’administrateur : c’est vous, créez-le en premier.':'Première fois ? Cliquez sur « Inscription » : le premier compte créé est l’administrateur.';authMsg('')}
+ $('au_h').textContent=fg?'Entrez votre email ou numéro : le coordinateur recevra votre demande et vous donnera un mot de passe provisoire.':amode==='up'?'Le premier compte créé devient le coordinateur : c’est vous, créez-le en premier.':'Première fois ? Cliquez sur « Inscription » : le premier compte créé est le coordinateur.';authMsg('')}
 function showAuth(){$('auth').hidden=false;$('au_f').hidden=false;$('au_w').hidden=true;$('au_mode').textContent=DB===SDB?'Réseau en ligne · synchronisation en direct':DB===LDB?'Mode démo local (données dans ce navigateur uniquement)':'Hors ligne';authUI()}
-function showPending(){$('auth').hidden=false;$('au_f').hidden=true;$('au_w').hidden=false;$('au_wt').textContent='Compte créé : en attente d’approbation par l’administrateur.'}
+function showPending(){$('auth').hidden=false;$('au_f').hidden=true;$('au_w').hidden=false;$('au_wt').textContent='Compte créé : en attente d’approbation par le coordinateur.'}
 async function enter(u){ME=u;ADMIN=u.role==='admin'&&u.approved;if(!u.approved){showPending();return}
  $('auth').hidden=true;document.body.classList.toggle('member',!ADMIN);$('me').textContent=u.nom+(ADMIN?' · admin':'');
  var d=await DB.load();CACHE={};d.forEach(function(x){CACHE[x.key]={v:x.v,o:x.o}});
@@ -1421,7 +1505,7 @@ $('auth').addEventListener('click',async function(e){var b=e.target.closest('but
  if(b.id==='au_o'){await DB.signOut();location.reload();return}
  if(b.id==='au_r'){try{var u2=await DB.restore();if(u2)enter(u2)}catch(x){}return}
  if(b.id==='au_go'){var id=$('au_i').value.trim(),pw=$('au_p').value,nom=$('au_n').value.trim().replace(/\s+/g,' ');
-  try{if(amode==='fg'){if(!id)throw new Error('Entrez votre email ou numéro de téléphone.');await DB.requestReset(id);authMsg('Demande envoyée. L’administrateur vous donnera un mot de passe provisoire.');return}if(!id||pw.length<6)throw new Error('Identifiant et mot de passe (6 caractères min.) requis.');if(amode==='up'&&!nom)throw new Error('Entrez votre nom.');
+  try{if(amode==='fg'){if(!id)throw new Error('Entrez votre email ou numéro de téléphone.');await DB.requestReset(id);authMsg('Demande envoyée. Le coordinateuristrateur vous donnera un mot de passe provisoire.');return}if(!id||pw.length<6)throw new Error('Identifiant et mot de passe (6 caractères min.) requis.');if(amode==='up'&&!nom)throw new Error('Entrez votre nom.');
    var u3=amode==='up'?await DB.signUp(id,pw,nom):await DB.signIn(id,pw);enter(u3)}catch(x){var m=String(x.message||'Erreur');if(/already (been )?registered|already exists/i.test(m)){amode='in';authUI();authMsg('Ce compte existe déjà : utilisez « Connexion » avec le même identifiant et mot de passe. Si « Profil introuvable » s’affiche, relancez le script SQL à jour dans Supabase.')}else if(/signups? (are )?disabled|not allowed/i.test(m)){authMsg('Inscriptions désactivées dans Supabase. Diagnostic ci-dessous.');runDiag()}else if(/fetch|network|load failed/i.test(m)){authMsg('Impossible de joindre le serveur Supabase. Diagnostic ci-dessous.');runDiag()}else authMsg(m)}}});
 $('au_p').addEventListener('keydown',function(e){if(e.key==='Enter')$('au_go').click()});
 $('lo').onclick=async function(){await DB.signOut();location.reload()};
