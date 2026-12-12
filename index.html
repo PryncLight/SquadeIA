@@ -1020,7 +1020,7 @@ $('v_acad').addEventListener('click',function(e){var b=e.target.closest('button'
   if(ADMIN){put('mod:'+id,mv);if($('a_md').checked)put('acq:'+id+':'+by,{mid:id,pid:by,st:'valid',at:Date.now()});aAdd=false;rebuild();renderA();toast('« '+nm+' » ajouté : +'+mv.pts+' pts');return}
   mv.pending=true;aAdd=false;sendReq('mod:'+id,mv,'Module « '+nm+' » proposé (en attente du coordinateur)');return}
  if(b.dataset.at){var m2=mid('at');if(!m2||!who)return;var k='acq:'+m2.id+':'+who.id,me=myP();
-  if(ADMIN){if(m2.done[who.id])rem(k);else{put(k,{mid:m2.id,pid:who.id,st:'valid',at:Date.now()});toast(who.nom.split(' ')[0]+' : +'+m2.pts+' pts en '+x.name)}}
+  if(ADMIN){if(m2.done[who.id])rem(k);else{writeDoc(k,{mid:m2.id,pid:who.id,st:'valid',at:Date.now()},who.nom.split(' ')[0]+' : +'+m2.pts+' pts en '+x.name+' enregistrés')}}
   else if(me&&me.id===who.id&&!m2.done[who.id]){if(m2.req[who.id])rem(k);else{sendReq(k,{mid:m2.id,pid:who.id,st:'requested',at:Date.now()},'Acquis')}}
   rebuild();renderA();return}
  if(b.dataset.ae&&ADMIN){var m3=mid('ae');if(!m3)return;askName('Barème de « '+m3.nom+' »','Points',function(v){var n=parseInt(v,10),o=CACHE['mod:'+m3.id];if(n>=1&&o){put('mod:'+m3.id,Object.assign({},o.v,{pts:Math.min(500,n)}));rebuild()}renderA()});$('m2i').value=m3.pts;$('m2i').select();return}
@@ -1475,6 +1475,14 @@ async function sendReq(k,v,label){if(!ME)return;
  var net=e.net||/fetch|network|Failed|délai/i.test(e.message||'');
  if(net){put(k,v);stat('📡 Réseau instable : votre demande est gardée et sera renvoyée toute seule.',1)}
  else{if(old)CACHE[k]=old;else delete CACHE[k];rebuild();renderA();if(curView==='me')renderMe();stat('❌ Demande refusée par le serveur : '+(e.message||'erreur')+(e.code?' [code '+e.code+']':''),1)}}
+async function writeDoc(k,v,label){if(!ME)return;
+ if(!SDB||!SDB.sb){put(k,v);stat('✅ '+label,0);rebuild();renderA();return}
+ var old=CACHE[k];CACHE[k]={v:v,o:ME.uid};snapJ[k]=sj(v);rebuild();renderA();
+ var e=null;try{var r=await SDB.sb.from('docs').insert({key:k,value:v,owner:ME.uid});e=r.error;
+  if(e&&e.code==='23505'){var u=await SDB.sb.from('docs').update({value:v}).eq('key',k);e=u.error}}catch(x){e=x}
+ if(!e){stat('✅ '+label,0);return}
+ if(old)CACHE[k]=old;else delete CACHE[k];rebuild();renderA();
+ stat('❌ Refusé par le serveur : '+(e.message||'erreur')+(e.code?' ['+e.code+']':''),1)}
 var pSeen=null;setInterval(function(){if(!ME||!ME.approved)return;
  var ks=pendKeys().filter(function(k){var o=CACHE[k];return o.o!==ME.uid&&(ADMIN||(k.indexOf('acq:')===0&&canVal(o.v.mid,o.v.pid)))});
  if(pSeen===null){pSeen=ks;return}
