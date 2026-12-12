@@ -1016,9 +1016,9 @@ $('v_acad').addEventListener('click',function(e){var b=e.target.closest('button'
  if(b.dataset.ap){$('a_mp').value=b.dataset.ap;return}
  if(b.id==='a_ok'){var nm=$('a_mn').value.trim().replace(/\s+/g,' '),pt=parseInt($('a_mp').value,10),m=$('a_msg');
   if(!nm||!(pt>=1)){m.hidden=false;m.textContent='Un nom et un barème (au moins 1 point) sont nécessaires.';return}
-  var by=+$('a_mb').value,id=Date.now(),nmS=x?x.name:aSel;put('mod:'+id,Object.assign({id:id,skill:nmS,nom:nm,pts:Math.min(500,pt),by:by,at:Date.now()},ADMIN?{}:{pending:true}));if(!ADMIN)toast('Proposition envoyée au coordinateur');
-  if($('a_md').checked)put('acq:'+id+':'+by,{mid:id,pid:by,st:ADMIN?'valid':'requested',at:Date.now()});
-  aAdd=false;rebuild();renderA();toast('« '+nm+' » ajouté : +'+Math.min(500,pt)+' pts disponibles pour tous');return}
+  var by=+$('a_mb').value,id=Date.now(),nmS=x?x.name:aSel,mv={id:id,skill:nmS,nom:nm,pts:Math.min(500,pt),by:by,at:Date.now()};
+  if(ADMIN){put('mod:'+id,mv);if($('a_md').checked)put('acq:'+id+':'+by,{mid:id,pid:by,st:'valid',at:Date.now()});aAdd=false;rebuild();renderA();toast('« '+nm+' » ajouté : +'+mv.pts+' pts');return}
+  mv.pending=true;aAdd=false;sendReq('mod:'+id,mv,'Module « '+nm+' » proposé (en attente du coordinateur)');return}
  if(b.dataset.at){var m2=mid('at');if(!m2||!who)return;var k='acq:'+m2.id+':'+who.id,me=myP();
   if(ADMIN){if(m2.done[who.id])rem(k);else{put(k,{mid:m2.id,pid:who.id,st:'valid',at:Date.now()});toast(who.nom.split(' ')[0]+' : +'+m2.pts+' pts en '+x.name)}}
   else if(me&&me.id===who.id&&!m2.done[who.id]){if(m2.req[who.id])rem(k);else{sendReq(k,{mid:m2.id,pid:who.id,st:'requested',at:Date.now()},'Acquis')}}
@@ -1332,7 +1332,7 @@ $('v_acad').addEventListener('click',function(e){var b=e.target.closest('[data-s
 function approveSk(k){var o=CACHE[k],v=o.v;v.mods.forEach(function(m,i){var id=v.id+i;put('mod:'+id,{id:id,skill:v.nom,nom:m.nom,pts:m.pts,by:v.by,at:Date.now()})});put('ref:'+v.id,{skill:v.nom,pid:v.by,uid:o.o});v.mods.forEach(function(m,i){var id=v.id+i;put('acq:'+id+':'+v.by,{mid:id,pid:v.by,st:'valid',at:Date.now()})});toast('Skill ajouté');rem(k)}
 function skOf(mid){var m=CACHE['mod:'+mid];return m?norm(m.v.skill):''}
 function canVal(mid,pid){if(!ME)return false;var sk=skOf(mid),p=pById(+pid),self=!!p&&p.uid===ME.uid,r=Object.keys(CACHE).filter(function(k){return k.indexOf('ref:')===0&&norm(CACHE[k].v.skill)===sk&&CACHE[k].v.uid})[0];
- if(r){var u=CACHE[r].v.uid;return (ME.uid===u&&!self)||(ADMIN&&!!p&&p.uid===u)}
+ if(r){var u=CACHE[r].v.uid;return (ME.uid===u&&!self)||(ADMIN&&!!p&&(p.uid===u||self))}
  var s=CACHE['sup:'+ME.uid];return ADMIN||(!self&&!!s&&s.v.skills.some(function(x){return norm(x)===sk}))}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-rv],[data-at]');if(!b||!ADMIN)return;var a=b.dataset.rv?b.dataset.rv.split(':'):[b.dataset.at,aWho],c=CACHE['acq:'+a[0]+':'+a[1]];
  if(b.dataset.at&&c&&c.v.st==='valid')return;if(!canVal(a[0],a[1])){e.stopPropagation();toast('Seul le référent de ce skill peut valider')}},true);
