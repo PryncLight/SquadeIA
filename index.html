@@ -1443,12 +1443,16 @@ var svBase=setView;setView=function(v){if(v==='admin'&&curView!=='admin')admSec=
 setInterval(navSync,1500);
 function stat(m,bad,keep){var e=$('sq_stat');if(!e){e=document.createElement('div');e.id='sq_stat';e.setAttribute('role','status');e.style.cssText='position:fixed;left:12px;right:12px;bottom:84px;z-index:10000;max-width:480px;margin:auto;padding:14px 16px;border-radius:12px;font-weight:600;color:#fff;box-shadow:0 8px 30px #000a;cursor:pointer';e.onclick=function(){e.hidden=true};document.body.appendChild(e)}
  e.hidden=false;e.textContent=m;e.style.background=bad===1?'#b3261e':bad===0?'#1f7a3a':'#2a2b33';clearTimeout(e.t);if(!keep)e.t=setTimeout(function(){e.hidden=true},bad===1?9000:3500)}
-async function sendReq(k,v,label){if(!ME)return;stat('⏳ Envoi en cours : '+label+'…',2,1);if(SDB){SDB.bad=null;SDB.err=null}put(k,v);
- if(!SDB||!SDB.sb){stat('✅ Demande enregistrée (mode démo)',0);rebuild();renderA();return}
- var t0=Date.now();for(;;){await new Promise(function(r){setTimeout(r,450)});
-  if(SDB.bad===k&&SDB.err){stat('❌ Demande non envoyée : '+(SDB.err.message||'erreur')+'. Touchez pour fermer.',1);delete CACHE[k];rebuild();renderA();return}
-  try{var r=await SDB.sb.from('docs').select('key').eq('key',k);if(!r.error&&r.data&&r.data.length){stat('✅ Demande envoyée au coordinateur : '+label+'. Suivez-la dans Profil → Mes demandes.',0);beep();rebuild();renderA();if(curView==='me')renderMe();return}}catch(e){}
-  if(Date.now()-t0>9000){stat('📡 Pas de confirmation du serveur : vérifiez le réseau, la demande sera renvoyée automatiquement.',1);return}}}
+async function sendReq(k,v,label){if(!ME)return;stat('⏳ Envoi en cours : '+label+'…',2,1);
+ if(!SDB||!SDB.sb){put(k,v);stat('✅ Demande enregistrée (mode démo)',0);rebuild();renderA();return}
+ var to=function(p,ms){return Promise.race([p,new Promise(function(_,no){setTimeout(function(){no({net:1,message:'délai dépassé'})},ms)})])},e=null;
+ try{var u=await to(SDB.sb.from('docs').update({value:v}).eq('key',k).select('key'),12000);e=u.error;
+  if(!e&&!(u.data&&u.data.length)){var r=await to(SDB.sb.from('docs').insert({key:k,value:v,owner:ME.uid}),12000);e=r.error}}catch(x){e=x}
+ if(e){var net=e.net||/fetch|network|Failed|délai/i.test(e.message||'');
+  if(net){put(k,v);stat('📡 Réseau instable : la demande est gardée et sera renvoyée toute seule. ('+(e.message||'')+')',1)}
+  else{delete CACHE[k];stat('❌ Refusée par le serveur : '+(e.message||'erreur')+(e.code?' [code '+e.code+']':'')+(e.details?' · '+e.details:'')+(e.hint?' · '+e.hint:''),1)}
+  rebuild();renderA();return}
+ CACHE[k]={v:v,o:ME.uid};snapJ[k]=sj(v);stat('✅ Demande envoyée au coordinateur : '+label+'. Suivez-la dans Profil → Mes demandes.',0);beep();rebuild();renderA();if(curView==='me')renderMe()}
 var pSeen=null;setInterval(function(){if(!ME||!ME.approved)return;
  var ks=pendKeys().filter(function(k){var o=CACHE[k];return o.o!==ME.uid&&(ADMIN||(k.indexOf('acq:')===0&&canVal(o.v.mid,o.v.pid)))});
  if(pSeen===null){pSeen=ks;return}
