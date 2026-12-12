@@ -724,7 +724,7 @@ function evalSk(name,keep){var me=myP();if(!me){toast('Enregistrez d’abord vot
  if(!keep&&!tmp.some(function(z){return norm(z.n)===norm(name)})){var x0=aGet(name);tmp.push({n:name,l:x0?aEarn(x0,me.id):0});skl()}
  var x=aGet(name),mods=x?x.modules:[],o=document.createElement('div');o.className='ldg';o.style.zIndex=9999;
  o.innerHTML='<div class="anf" style="max-height:80vh;overflow:auto"><b>'+esc(name)+'</b>'+(mods.length?'<small>Cochez ce que vous savez faire : une demande de validation est envoyée.</small>'+mods.map(function(m){var done=!!(m.done&&m.done[me.id]),c=CACHE['acq:'+m.id+':'+me.id];return '<label style="display:flex;gap:10px;align-items:center;padding:8px 0"><input type="checkbox" style="width:20px;height:20px;flex:none" data-m="'+m.id+'"'+(done||c?' checked':'')+(done?' disabled':'')+'><span style="flex:1">'+esc(m.nom)+'</span><small>+'+m.pts+(done?' ✅':'')+'</small></label>'}).join(''):'<small>Aucun programme pour ce skill pour l’instant.</small>')+'<button type="button" class="btn">Fermer</button></div>';
- o.onchange=function(e){var id=+e.target.dataset.m;if(!id)return;var k='acq:'+id+':'+me.id;if(e.target.checked){put(k,{mid:id,pid:me.id,st:'requested',at:Date.now()});toast('Demande envoyée')}else rem(k)};
+ o.onchange=function(e){var id=+e.target.dataset.m;if(!id)return;var k='acq:'+id+':'+me.id;if(e.target.checked){sendReq(k,{mid:id,pid:me.id,st:'requested',at:Date.now()},'Acquis')}else rem(k)};
  o.onclick=function(e){e.stopPropagation();if(e.target.tagName==='BUTTON'){o.remove();rebuild()}};
  document.body.appendChild(o)}
 function addSk(){var v=$('f_sk').value.trim().replace(/\s+/g,' ');if(!v)return;
@@ -1020,7 +1020,7 @@ $('v_acad').addEventListener('click',function(e){var b=e.target.closest('button'
   aAdd=false;rebuild();renderA();toast('« '+nm+' » ajouté : +'+Math.min(500,pt)+' pts disponibles pour tous');return}
  if(b.dataset.at){var m2=mid('at');if(!m2||!who)return;var k='acq:'+m2.id+':'+who.id,me=myP();
   if(ADMIN){if(m2.done[who.id])rem(k);else{put(k,{mid:m2.id,pid:who.id,st:'valid',at:Date.now()});toast(who.nom.split(' ')[0]+' : +'+m2.pts+' pts en '+x.name)}}
-  else if(me&&me.id===who.id&&!m2.done[who.id]){if(m2.req[who.id])rem(k);else{put(k,{mid:m2.id,pid:who.id,st:'requested',at:Date.now()});toast('Demande envoyée au coordinateur')}}
+  else if(me&&me.id===who.id&&!m2.done[who.id]){if(m2.req[who.id])rem(k);else{sendReq(k,{mid:m2.id,pid:who.id,st:'requested',at:Date.now()},'Acquis')}}
   rebuild();renderA();return}
  if(b.dataset.ae&&ADMIN){var m3=mid('ae');if(!m3)return;askName('Barème de « '+m3.nom+' »','Points',function(v){var n=parseInt(v,10),o=CACHE['mod:'+m3.id];if(n>=1&&o){put('mod:'+m3.id,Object.assign({},o.v,{pts:Math.min(500,n)}));rebuild()}renderA()});$('m2i').value=m3.pts;$('m2i').select();return}
  if(b.dataset.ad&&ADMIN){var m4=mid('ad');if(!m4)return;if(confirm('Supprimer le module « '+m4.nom+' » ? Les points associés seront retirés.')){rem('mod:'+m4.id);Object.keys(CACHE).forEach(function(k){if(k.indexOf('acq:'+m4.id+':')===0)rem(k)});rebuild();renderA()}}});
@@ -1120,7 +1120,7 @@ function nodeBtns(m,who,dn){var pn=!!(m.req&&m.req[who.id]),me=myP(),mine=me&&me
 function pendHTML(){if(!ADMIN)return '';var a=[];Object.keys(acad.skills).forEach(function(k){var x=acad.skills[k];x.modules.forEach(function(m){Object.keys(m.req||{}).forEach(function(pid){var p=pById(+pid);if(p)a.push({x:x,m:m,p:p})})})});
  return '<h4>Demandes de validation ('+a.length+')</h4>'+(a.length?a.map(function(r){var k=r.m.id+':'+r.p.id;return '<div class="lg"><b>'+esc(r.p.nom)+'</b> · '+esc(r.m.nom)+' <small>('+esc(r.x.name)+' · +'+r.m.pts+')</small><div class="ca"><button class="btn sm" data-rv="'+k+'">Valider</button><button class="ghost sm" data-rr="'+k+'">Refuser</button></div></div>'}).join(''):'<div class="tag">Aucune demande.</div>')}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-rv],[data-rr],[data-rq]');if(!b||!ME)return;
- if(b.dataset.rq){var me=myP();if(me){put('acq:'+b.dataset.rq+':'+me.id,{mid:+b.dataset.rq,pid:me.id,st:'requested',at:Date.now()});toast('Demande envoyée au coordinateur')}}
+ if(b.dataset.rq){var me=myP();if(me){sendReq('acq:'+b.dataset.rq+':'+me.id,{mid:+b.dataset.rq,pid:me.id,st:'requested',at:Date.now()},'Acquis')}}
  else if(ADMIN){var a=(b.dataset.rv||b.dataset.rr).split(':'),k='acq:'+a[0]+':'+a[1];if(b.dataset.rv)put(k,{mid:+a[0],pid:+a[1],st:'valid',at:Date.now()});else rem(k)}
  refreshAll()});
 function showProfile(pid){var p=pById(pid);if(!p)return;var priv=ADMIN||(ME&&p.uid===ME.uid),rk=gRank(pid),sk=(p.sk||[]).slice().sort(function(a,b){return b.l-a.l});
@@ -1351,7 +1351,7 @@ var annEv=annHTML;annHTML=function(p){var free=myRecKeys().length;return myEvent
  return '<div class="ann" data-comp="'+o.id+'" style="border:2px solid #d4a63a;background:#1d1607"><h3 style="color:#f0c75e">'+esc(o.nom)+'</h3><b style="color:#f0c75e">📅 '+dfr(o.date)+'</b>'+mine.map(function(r){return '<small>Réclamation : '+(r.v.st==='valid'?'✅ Acceptée':r.v.st==='no'?'✕ Refusée':'⏳ En attente')+'</small>'}).join('')+(inIt?(open?'<button class="ghost sm" data-evr="'+o.id+'"'+(free?'':' disabled')+'>⚠️ Réclamation ('+free+' / 2 ce mois)</button>':'<small>Réclamations closes (moins de 7 jours)</small>'):'')+'</div>'}).join('')+annEv(p)};
 var meBase=renderMe;renderMe=function(){meBase();paintGrids($('v_me'))};
 $('v_me').addEventListener('click',function(e){var b=e.target.closest('[data-evr]');if(!b)return;var o=comps.filter(function(x){return String(x.id)===b.dataset.evr})[0];if(!o)return;
- askName('Réclamation : '+o.nom,'Motif',function(m){var k=myRecKeys()[0];m=String(m||'').trim();if(!k){toast('Limite de 2 réclamations ce mois');return}if(!m)return;put(k,{st:'requested',comp:o.id,cn:o.nom,pid:myP().id,motif:m.slice(0,200),at:Date.now()});toast('Réclamation envoyée au coordinateur');renderMe()})});
+ askName('Réclamation : '+o.nom,'Motif',function(m){var k=myRecKeys()[0];m=String(m||'').trim();if(!k){toast('Limite de 2 réclamations ce mois');return}if(!m)return;sendReq(k,{st:'requested',comp:o.id,cn:o.nom,pid:myP().id,motif:m.slice(0,200),at:Date.now()},'Réclamation')})});
 function makeEvent(pj,date){var used=[],postes=[];
  (pj.besoins||[]).forEach(function(b){var l=pj.pers.map(pById).filter(function(p){return p&&used.indexOf(p.id)<0&&lvl(p,b.skill)>=b.niv}).sort(function(u,v){return lvl(v,b.skill)-lvl(u,b.skill)}).slice(0,b.nb||1).map(function(p){return p.id});used=used.concat(l);postes.push({nom:b.skill,pers:l})});
  var rest=pj.pers.filter(function(id){return pById(id)&&used.indexOf(id)<0});if(rest.length)postes.push({nom:'Équipe',pers:rest});
@@ -1363,7 +1363,7 @@ var pBase=renderP;renderP=function(){pBase();var el=$('v_proj'),old=$('ev_box');
  $('ev_ok').onclick=function(){var d=$('ev_d').value;if(!d){toast('Choisissez la date');return}if(!pj.pers.length){toast('Affectez d’abord des personnes');return}makeEvent(pj,d)}};
 $('v_me').addEventListener('click',function(e){var b=e.target.closest('[data-join],[data-learn],[data-ap]');if(!b)return;var d=b.dataset;
  if(d.learn)return evalSk(d.learn,true);
- if(d.join){put('app:'+d.join+':'+ME.uid,{ann:+d.join,pid:myP().id,skill:d.s,st:'requested',at:Date.now()});toast('Demande envoyée au coordinateur');return renderMe()}
+ if(d.join){sendReq('app:'+d.join+':'+ME.uid,{ann:+d.join,pid:myP().id,skill:d.s,st:'requested',at:Date.now()},'Projet');return renderMe()}
  if(!ADMIN||d.st!=='valid'||!CACHE[d.ap])return;var v=CACHE[d.ap].v,pj=projects.filter(function(x){return x.id===v.ann})[0];
  if(pj){if(pj.pers.indexOf(v.pid)<0)pj.pers.push(v.pid);saveP()}else{var a=CACHE['ann:'+v.ann];if(a){var l=(a.v.pers||[]).filter(function(i){return i!==v.pid});l.push(v.pid);put('ann:'+v.ann,Object.assign({},a.v,{pers:l}))}}
  renderMe()});
@@ -1441,6 +1441,20 @@ function navSync(){var b=document.body;b.classList.toggle('shell',!!(ME&&ME.appr
  if(!x){x=document.createElement('button');x.id='nav_bk';x.type='button';x.className='ghost bk';x.textContent='← Gestion';x.onclick=function(){admSec='';setView('admin')};$('tabs').after(x)}x.hidden=!sub}
 var svBase=setView;setView=function(v){if(v==='admin'&&curView!=='admin')admSec='';svBase(v);navSync();scrollTo(0,0)};
 setInterval(navSync,1500);
+function stat(m,bad,keep){var e=$('sq_stat');if(!e){e=document.createElement('div');e.id='sq_stat';e.setAttribute('role','status');e.style.cssText='position:fixed;left:12px;right:12px;bottom:84px;z-index:10000;max-width:480px;margin:auto;padding:14px 16px;border-radius:12px;font-weight:600;color:#fff;box-shadow:0 8px 30px #000a;cursor:pointer';e.onclick=function(){e.hidden=true};document.body.appendChild(e)}
+ e.hidden=false;e.textContent=m;e.style.background=bad===1?'#b3261e':bad===0?'#1f7a3a':'#2a2b33';clearTimeout(e.t);if(!keep)e.t=setTimeout(function(){e.hidden=true},bad===1?9000:3500)}
+async function sendReq(k,v,label){if(!ME)return;stat('⏳ Envoi en cours : '+label+'…',2,1);if(SDB){SDB.bad=null;SDB.err=null}put(k,v);
+ if(!SDB||!SDB.sb){stat('✅ Demande enregistrée (mode démo)',0);rebuild();renderA();return}
+ var t0=Date.now();for(;;){await new Promise(function(r){setTimeout(r,450)});
+  if(SDB.bad===k&&SDB.err){stat('❌ Demande non envoyée : '+(SDB.err.message||'erreur')+'. Touchez pour fermer.',1);delete CACHE[k];rebuild();renderA();return}
+  try{var r=await SDB.sb.from('docs').select('key').eq('key',k);if(!r.error&&r.data&&r.data.length){stat('✅ Demande envoyée au coordinateur : '+label+'. Suivez-la dans Profil → Mes demandes.',0);beep();rebuild();renderA();if(curView==='me')renderMe();return}}catch(e){}
+  if(Date.now()-t0>9000){stat('📡 Pas de confirmation du serveur : vérifiez le réseau, la demande sera renvoyée automatiquement.',1);return}}}
+var pSeen=null;setInterval(function(){if(!ME||!ME.approved)return;
+ var ks=pendKeys().filter(function(k){var o=CACHE[k];return o.o!==ME.uid&&(ADMIN||(k.indexOf('acq:')===0&&canVal(o.v.mid,o.v.pid)))});
+ if(pSeen===null){pSeen=ks;return}
+ var nw=ks.filter(function(k){return pSeen.indexOf(k)<0});pSeen=ks;
+ if(nw.length){var v=CACHE[nw[0]].v,p=pById(v.pid||v.by);stat('📥 Nouvelle demande'+(nw.length>1?'s ('+nw.length+')':'')+' : '+(p?p.nom+' · ':'')+reqLabel(nw[0],v)+(ADMIN?'. Voir Gestion → À valider.':''),2);beep();if(navigator.vibrate)navigator.vibrate(80)}},3000);
+document.addEventListener('click',function(e){if(e.target.closest('[data-from]'))acStep='prog'},true);
 var acStep='list';
 $('v_acad').addEventListener('click',function(e){if(e.target.closest('.ai'))acStep='prog'},true);
 function acadSteps(){var el=$('v_acad'),ac=el.querySelector('.ac'),old=el.querySelector(':scope>.stp');if(old)old.remove();el.dataset.step=acStep;if(!ac||acStep==='list')return;
