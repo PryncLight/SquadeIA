@@ -6,7 +6,7 @@
 <title>Squad.AI — Gestion d’équipes</title>
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&display=swap">
-<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#121316">
+<link rel="preconnect" href="https://pebzlmiiudghpmafeybc.supabase.co" crossorigin><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><link rel="preload" as="script" href="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" crossorigin="anonymous"><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-192.png"><meta name="theme-color" content="#121316">
 <style>
 :root{--bg:#0d0d0f;--panel:#17171a;--line:#2a2a2f;--txt:#f2f2f2;--mut:#9a9aa3;--o:#ff7a1a;--y:#ffc21a;--g:linear-gradient(90deg,#ff7a1a,#ffc21a);
 --fh:'Orbitron',system-ui,sans-serif;--fb:'Inter',system-ui,sans-serif;color-scheme:dark;box-sizing:border-box;
@@ -372,9 +372,10 @@ body.isco #tabs [data-v=overview],body.isco #tabs [data-v=people],body.isco #tab
 @media(min-width:900px){body.shell{padding-left:208px}body.shell #tabs{position:fixed;left:0;top:0;bottom:0;right:auto;width:208px;flex-direction:column;flex-wrap:nowrap;gap:4px;padding:80px 10px 10px;margin:0;border:0;border-right:1px solid var(--line);background:#131418;z-index:40}
 body.shell #tabs .tab{display:flex;gap:10px;align-items:center;justify-content:flex-start;width:100%;min-height:48px;border:0;border-left:3px solid transparent;border-radius:8px}body.shell #tabs .tab.on{border-left-color:var(--o)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-</style>
+</style><style>.adb.sup{background:transparent;color:var(--o);border:1px solid var(--o);margin:2px 4px 2px 0;display:inline-flex;align-items:center;gap:4px}.adb.sup .rm{min-height:24px;min-width:24px;padding:0}.supc{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}.supc .chips{display:flex;flex-wrap:wrap;margin-top:6px}</style><style>.pwb{position:relative;width:100%}.pwb input{width:100%;padding-right:52px}.eye{position:absolute;right:2px;top:0;bottom:0;min-width:48px;margin:0;padding:0;background:transparent;border:0;color:var(--mut,#9a9aa3);display:flex;align-items:center;justify-content:center;cursor:pointer}.eye:hover,.eye[aria-pressed=true]{color:var(--o)}.pwb input[style*=none]~.eye{display:none}</style>
 </head>
-<body><div id="boot" style="position:fixed;inset:0;z-index:1000;background:#121316;color:#ff5a1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:700 26px sans-serif;text-align:center;padding:20px">SQUAD.AI<i id="boot_i"></i><script>(function(){var P=["M3 8h12v9H3zM15 11l6-3v9l-6-3","M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3","M3 9h18v11H3zM3 9l2-5 16 2-1 3M9 5l2 4M15 6l1 3","M4 14a8 8 0 0 1 16 0M4 14h3v6H4zM17 14h3v6h-3z","M4 4h16v16H4zM8 4v16M16 4v16M4 9h4M4 15h4M16 9h4M16 15h4","M4 9h4l5-4v14l-5-4H4zM16 9q3 3 0 6","M8 4l9 8-9 8z","M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"];P.sort(function(){return Math.random()-.5});document.getElementById("boot_i").innerHTML=P.slice(0,3).map(function(d){return '<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>'}).join("")})()</script><span id="boot_t" style="font-size:14px"></span><button id="boot_r" hidden onclick="location.reload()">Réessayer</button></div>
+<body><div id="boot" style="position:fixed;inset:0;z-index:1000;background:#121316;color:#ff5a1f;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;font:700 26px sans-serif;text-align:center;padding:20px">SQUAD.AI<i id="boot_i"></i><script>(function(){var si=window.setInterval;window.setInterval=function(f,t){if(typeof f!=='function'||t>=5000)return si.apply(window,arguments);return si(function(){if(!document.hidden)f()},t)}})()</script>
+<script>(function(){var P=["M3 8h12v9H3zM15 11l6-3v9l-6-3","M9 6a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0zM5 11a7 7 0 0 0 14 0M12 18v3","M3 9h18v11H3zM3 9l2-5 16 2-1 3M9 5l2 4M15 6l1 3","M4 14a8 8 0 0 1 16 0M4 14h3v6H4zM17 14h3v6h-3z","M4 4h16v16H4zM8 4v16M16 4v16M4 9h4M4 15h4M16 9h4M16 15h4","M4 9h4l5-4v14l-5-4H4zM16 9q3 3 0 6","M8 4l9 8-9 8z","M12 5a7 7 0 1 0 0 14 7 7 0 0 0 0-14M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6"];P.sort(function(){return Math.random()-.5});document.getElementById("boot_i").innerHTML=P.slice(0,3).map(function(d){return '<svg viewBox="0 0 24 24"><path d="'+d+'"/></svg>'}).join("")})()</script><span id="boot_t" style="font-size:14px"></span><button id="boot_r" hidden onclick="location.reload()">Réessayer</button></div>
 <header><div class="logo">SQUAD.AI</div><button class="ghost" id="hbk">Sauvegarde</button><button class="ghost" id="rkb">Classements</button><button class="btn" id="add">+ Ajouter</button><span class="tag" id="me"></span><button class="ghost" id="lo">Déconnexion</button></header>
 <main>
 <nav class="tabs" id="tabs"><button class="tab" data-v="net"><span class="ti">💬</span><span class="tl">Messages</span><i class="bdn" id="nb_net"></i></button><button class="tab" data-v="rank"><span class="ti">🏆</span><span class="tl">Classement</span><i class="bdn" id="nb_rank"></i></button><button class="tab" data-v="academy"><span class="ti">🎓</span><span class="tl">Apprendre</span><i class="bdn" id="nb_academy"></i></button><button class="tab" data-v="me"><span class="ti">👤</span><span class="tl">Profil</span><i class="bdn" id="nb_me"></i></button><button class="tab" data-v="overview"><span class="ti">📊</span><span class="tl">Aperçu</span><i class="bdn" id="nb_overview"></i></button><button class="tab" data-v="people"><span class="ti">👥</span><span class="tl">Personnes</span><i class="bdn" id="nb_people"></i></button><button class="tab" data-v="teams"><span class="ti">🧩</span><span class="tl">Équipes</span><i class="bdn" id="nb_teams"></i></button><button class="tab" data-v="projects"><span class="ti">📁</span><span class="tl">Projets</span><i class="bdn" id="nb_projects"></i></button><button class="tab" data-v="admin"><span class="ti">🛡️</span><span class="tl">Coordinateur</span><i class="bdn" id="nb_admin"></i></button></nav>
@@ -416,7 +417,7 @@ body.shell #tabs .tab{display:flex;gap:10px;align-items:center;justify-content:f
 
 <div class="auth" id="auth" hidden><div class="acard"><div class="logo">SQUAD.AI</div><div class="tag" id="au_mode"></div>
 <div id="au_f"><div class="mds"><button class="tab on" data-am="in">Connexion</button><button class="tab" data-am="up">Inscription</button></div>
-<div class="tag" id="au_h"></div><input id="au_n" placeholder="Votre nom" style="display:none" autocomplete="name"><input id="au_i" placeholder="Email ou numéro de téléphone" autocomplete="username"><input id="au_p" type="password" placeholder="Mot de passe (6 caractères min.)" autocomplete="current-password">
+<div class="tag" id="au_h"></div><input id="au_n" placeholder="Votre nom" style="display:none" autocomplete="name"><input id="au_i" placeholder="Email ou numéro de téléphone" autocomplete="username"><input id="au_p" type="password" placeholder="Mot de passe (6 caractères min.)" autocomplete="current-password"><input id="au_p2" type="password" placeholder="Confirmer le mot de passe" autocomplete="new-password" style="display:none">
 <div class="msg" id="au_m" hidden></div><button class="btn" id="au_go">Se connecter</button><button class="sb" id="au_fg">Mot de passe oublié ?</button></div>
 <div id="au_w" hidden><div class="tag" id="au_wt"></div><div class="mds"><button class="btn sm" id="au_r">Actualiser</button><button class="ghost sm" id="au_o">Déconnexion</button></div></div>
 <div id="au_d"></div></div></div>
@@ -1068,7 +1069,7 @@ var SDB={sb:null,init:async function(c){var get=function(src){return new Promise
   list.forEach(function(d){if(d.key in got)now[d.key]={t:d.updated_at,v:got[d.key],o:d.owner};else if(old[d.key])now[d.key]={t:old[d.key].t,v:old[d.key].v,o:d.owner}});
   try{if(C)await C.put(url,new Response(JSON.stringify(now)))}catch(e){}
   return Object.keys(now).map(function(k){return{key:k,v:now[k].v,o:now[k].o}})},
- put:async function(k,v){var u=await this.sb.from('docs').update({value:v}).eq('key',k).select('key');if(u.error){this.bad=k,this.err=u.error,console.warn('sync',u.error.message);return}if(u.data&&u.data.length)return;
+ put:async function(k,v){if(this.nk===k){this.nk=null;var r0=await this.sb.from('docs').insert({key:k,value:v,owner:ME.uid});if(!r0.error)return;if(r0.error.code!=='23505'){this.bad=k,this.err=r0.error,console.warn('sync',r0.error.message);return}}var u=await this.sb.from('docs').update({value:v}).eq('key',k).select('key');if(u.error){this.bad=k,this.err=u.error,console.warn('sync',u.error.message);return}if(u.data&&u.data.length)return;
   var r=await this.sb.from('docs').insert({key:k,value:v,owner:ME.uid});if(r.error)this.bad=k,this.err=r.error,console.warn('sync',r.error.message)},
  assign:async function(k,v,uid){var r=await this.sb.from('docs').update({value:v,owner:uid}).eq('key',k);if(r.error)throw r.error},
  del:async function(k){await this.sb.from('docs').delete().eq('key',k)},
@@ -1083,7 +1084,7 @@ var DB;
 var DEAD={on:function(){},restore:async function(){return null},signOut:async function(){},signIn:async function(){throw new Error('Serveur injoignable : rechargez la page.')},signUp:async function(){throw new Error('Serveur injoignable : rechargez la page.')},requestReset:async function(){throw new Error('Serveur injoignable : rechargez la page.')}};
 DB=/[?&]demo=1/.test(location.search)?LDB:DEAD;
 function isAdm(p){return !!p&&!!p.uid&&USERS.some(function(u){return u.uid===p.uid&&u.role==='admin'&&u.approved})}
-function bdg(p){return isAdm(p)?'<span class="adb">COORDINATEUR</span>':''}
+function bdg(p){return isAdm(p)?'<span class="adb">COORDINATEUR</span>':(p&&p.uid?supBadge(p.uid):'')}
 function canEdit(p){return !!ME&&(ADMIN||p.uid===ME.uid)}
 function myP(){return ME?people.filter(function(p){return p.uid===ME.uid})[0]:null}
 function put(k,v){CACHE[k]={v:v,o:ME.uid};snapJ[k]=sj(v);DB.put(k,v)}
@@ -1340,8 +1341,29 @@ var propSup=propBox;propBox=function(){propSup();var el=$('v_acad');if(!el||!ME|
  if(h)el.insertAdjacentHTML('afterbegin','<div class="prop"><b>Demandes à valider</b>'+h+'</div>')};
 $('v_acad').addEventListener('click',function(e){var b=e.target.closest('[data-vy],[data-vn]');if(!b)return;var k=b.dataset.vy||b.dataset.vn,c=CACHE[k];if(!c)return;
  if(b.dataset.vy)put(k,Object.assign({},c.v,{st:'valid',at:Date.now()}));else rem(k);rebuild();renderA()});
-function supBox(){if(!ADMIN)return;var el=$('v_adm'),us=USERS.filter(function(u){return u.approved&&u.uid!==ME.uid}),nm=function(id){var u=USERS.filter(function(x){return x.uid===id})[0];return u?u.nom:'?'};
- el.insertAdjacentHTML('beforeend','<div class="prop" data-sec="sup"><b>⭐ Supérieurs</b><div><select id="su_u">'+us.map(function(u){return '<option value="'+u.uid+'">'+esc(u.nom)+'</option>'}).join('')+'</select><select id="su_s">'+aSkills().map(function(n){return '<option>'+esc(n)+'</option>'}).join('')+'</select><button class="btn sm" id="su_add">Nommer</button></div>'+Object.keys(CACHE).filter(function(k){return k.indexOf('sup:')===0}).map(function(k){return CACHE[k].v.skills.map(function(s){return '<div><span><b>'+esc(nm(k.slice(4)))+'</b><small>'+esc(s)+'</small></span><button class="ghost sm" data-sux="'+k+'" data-s="'+esc(s)+'">✕</button></div>'}).join('')}).join('')+'</div>')}
+function supList(){return Object.keys(CACHE).filter(function(k){return k.indexOf('sup:')===0&&CACHE[k].v.skills&&CACHE[k].v.skills.length})}
+function supBadge(uid){var c=CACHE['sup:'+uid];return c&&c.v.skills&&c.v.skills.length?'<span class="adb sup">⭐ '+esc(c.v.skills.join(' · '))+'</span>':''}
+function supBox(){if(!ADMIN)return;var el=$('v_adm'),nm=function(id){var u=USERS.filter(function(x){return x.uid===id})[0];return u?u.nom:'?'},l=supList();
+ el.insertAdjacentHTML('beforeend','<div class="prop" data-sec="sup"><b>⭐ Supérieurs ('+l.length+')</b><small>Un supérieur valide les acquis des skills qui lui sont confiés.</small><button class="btn" data-sn="">＋ Nommer un supérieur</button>'+(l.map(function(k){var id=k.slice(4);return '<div class="supc"><span><b>'+esc(nm(id))+'</b><span class="chips">'+CACHE[k].v.skills.map(function(x){return '<span class="adb sup">⭐ '+esc(x)+' <button type="button" class="rm" data-sr="'+id+'|'+esc(x)+'" aria-label="Retirer '+esc(x)+'">✕</button></span>'}).join('')+'</span></span><button class="ghost sm" data-sn="'+id+'">＋ Skill</button><button class="ghost sm" data-sd="'+id+'">Retirer le titre</button></div>'}).join('')||'<small>Aucun supérieur pour l’instant.</small>')+'</div>')}
+function supDlg(uid0){var o=document.createElement('div'),pick=uid0||'',cur=function(){return (CACHE['sup:'+pick]||{v:{skills:[]}}).v.skills};o.className='ldg';o.style.zIndex=9999;
+ var us=USERS.filter(function(u){return u.approved&&u.uid!==ME.uid});
+ o.innerHTML='<div class="anf" style="max-height:85vh;overflow:auto"><b>'+(uid0?'Skills de '+esc((us.filter(function(u){return u.uid===uid0})[0]||{}).nom||''):'1 · Choisir la personne')+'</b>'+(uid0?'':'<input type="search" id="sd_q" placeholder="Rechercher…"><div id="sd_l"></div>')+'<b>'+(uid0?'':'2 · ')+'Choisir les skills</b><div id="sd_s"></div><button type="button" class="btn" data-a="ok">Enregistrer</button><button type="button" class="ghost" data-a="x">Annuler</button></div>';
+ var L=o.querySelector('#sd_l'),S=o.querySelector('#sd_s');
+ function drawS(){var c=cur();S.innerHTML=aSkills().map(function(n){return '<label style="display:flex;gap:10px;align-items:center;min-height:44px"><input type="checkbox" style="width:20px;height:20px;flex:none" value="'+esc(n)+'"'+(c.some(function(x){return norm(x)===norm(n)})?' checked':'')+'>'+esc(n)+'</label>'}).join('')}
+ function drawL(){if(!L)return;var q=(o.querySelector('#sd_q').value||'').toLowerCase();L.innerHTML=us.filter(function(u){return u.nom.toLowerCase().indexOf(q)>=0}).slice(0,30).map(function(u){return '<button type="button" class="'+(u.uid===pick?'btn':'ghost')+' sm" style="margin:3px" data-p="'+u.uid+'">'+esc(u.nom)+'</button>'}).join('')}
+ drawS();drawL();var qi=o.querySelector('#sd_q');if(qi)qi.oninput=drawL;
+ o.onclick=function(e){e.stopPropagation();var b=e.target.closest('button');if(!b)return;
+  if(b.dataset.p){pick=b.dataset.p;drawL();drawS();return}
+  if(b.dataset.a==='x')return o.remove();
+  if(b.dataset.a==='ok'){if(!pick){toast('Choisissez une personne');return}
+   var l=[].map.call(S.querySelectorAll('input:checked'),function(x){return x.value});if(l.length)put('sup:'+pick,{skills:l});else if(CACHE['sup:'+pick])rem('sup:'+pick);
+   o.remove();toast('Supérieurs mis à jour');renderAdm()}};
+ document.body.appendChild(o)}
+$('v_adm').addEventListener('click',function(e){var b=e.target.closest('[data-sn],[data-sr],[data-sd]');if(!b||!ADMIN)return;var d=b.dataset;
+ if(d.sn!==undefined)return supDlg(d.sn);
+ if(d.sr){var a=d.sr.split('|'),k='sup:'+a[0],l=CACHE[k]?CACHE[k].v.skills.filter(function(x){return x!==a[1]}):[];if(l.length)put(k,{skills:l});else rem(k)}
+ else if(confirm('Retirer le titre de supérieur ?'))rem('sup:'+d.sd);
+ renderAdm()});
 $('v_adm').addEventListener('click',function(e){var b=e.target.closest('#su_add,[data-sux]');if(!b||!ADMIN)return;
  var add=b.id==='su_add',k=add?'sup:'+$('su_u').value:b.dataset.sux,s=add?$('su_s').value:b.dataset.s;if(k==='sup:'||!s)return;
  var l=(CACHE[k]?CACHE[k].v.skills:[]).filter(function(x){return norm(x)!==norm(s)});if(add)l.push(s);if(l.length)put(k,{skills:l});else rem(k);renderAdm()});
@@ -1374,7 +1396,7 @@ function reqLabel(k,v){var t=k.split(':')[0],m=t==='acq'&&CACHE['mod:'+v.mid],pj
 function isPend(k,v){var t=k.split(':')[0];return t==='skp'||(t==='mod'&&!!v.pending)||(/^(acq|app|rec)$/.test(t)&&v.st==='requested')}
 function logDec(k,o,st){if(o.o&&o.o!==ME.uid)put0('dec:'+o.o+':'+Date.now()+Math.floor(Math.random()*999),{l:reqLabel(k,o.v),st:st,at:Date.now()})}
 var put0=put,rem0=rem;
-put=function(k,v){var o=CACHE[k];if(o&&isPend(k,o.v)&&!isPend(k,v))logDec(k,o,v.st==='no'?'no':'valid');return put0(k,v)};
+put=function(k,v){var o=CACHE[k];if(!o&&SDB)SDB.nk=k;if(o&&isPend(k,o.v)&&!isPend(k,v))logDec(k,o,v.st==='no'?'no':'valid');return put0(k,v)};
 rem=function(k){var o=CACHE[k];if(o&&isPend(k,o.v))logDec(k,o,k.indexOf('skp:')===0&&CACHE['ref:'+o.v.id]?'valid':'no');return rem0(k)};
 function pendKeys(){return Object.keys(CACHE).filter(function(k){return /^(acq|app|rec|skp|mod):/.test(k)&&isPend(k,CACHE[k].v)})}
 function todoBox(){if(!ADMIN)return;var l=pendKeys(),nAcc=USERS.filter(function(u){return !u.approved}).length;
@@ -1411,7 +1433,7 @@ function admTabs(){if(!ADMIN)return;var el=$('v_adm'),hero=el.querySelector('.he
  kids.forEach(function(c){if(!c.dataset.sec)c.dataset.sec=c.matches('details.dnx')||/Espace des messages/.test(c.textContent)?'tools':'acc'});
  hero.style.display=admSec?'none':'';kids.forEach(function(c){c.style.display=c.dataset.sec===admSec?'':'none'});
  if(!admSec){var n=pendKeys().length+USERS.filter(function(u){return !u.approved}).length,h=document.createElement('div');h.className='hub';
-  [['todo','⏳','À valider',n],['acc','👥','Comptes',USERS.length],['sup','⭐','Supérieurs'],['@people','👤','Personnes'],['@teams','🧩','Équipes'],['@projects','📁','Projets'],['@overview','📊','Aperçu'],['tools','📦','Outils']].forEach(function(t){var b=document.createElement('button');b.type='button';b.innerHTML='<i>'+t[1]+'</i><span>'+t[2]+'</span>'+(t[3]?'<em>'+t[3]+'</em>':'');b.onclick=function(){if(t[0][0]==='@')setView(t[0].slice(1));else{admSec=t[0];admTabs();scrollTo(0,0)}};h.appendChild(b)});
+  [['todo','⏳','À valider',n],['acc','👥','Comptes',USERS.length],['sup','⭐','Supérieurs',supList().length],['@people','👤','Personnes'],['@teams','🧩','Équipes'],['@projects','📁','Projets'],['@overview','📊','Aperçu'],['tools','📦','Outils']].forEach(function(t){var b=document.createElement('button');b.type='button';b.innerHTML='<i>'+t[1]+'</i><span>'+t[2]+'</span>'+(t[3]?'<em>'+t[3]+'</em>':'');b.onclick=function(){if(t[0][0]==='@')setView(t[0].slice(1));else{admSec=t[0];admTabs();scrollTo(0,0)}};h.appendChild(b)});
   el.appendChild(h);return}
  var bk=document.createElement('button');bk.type='button';bk.className='ghost bk';bk.textContent='← Gestion';bk.onclick=function(){admSec='';admTabs()};el.prepend(bk);
  if(admSec!=='acc')return;
@@ -1443,22 +1465,27 @@ var svBase=setView;setView=function(v){if(v==='admin'&&curView!=='admin')admSec=
 setInterval(navSync,1500);
 function stat(m,bad,keep){var e=$('sq_stat');if(!e){e=document.createElement('div');e.id='sq_stat';e.setAttribute('role','status');e.style.cssText='position:fixed;left:12px;right:12px;bottom:84px;z-index:10000;max-width:480px;margin:auto;padding:14px 16px;border-radius:12px;font-weight:600;color:#fff;box-shadow:0 8px 30px #000a;cursor:pointer';e.onclick=function(){e.hidden=true};document.body.appendChild(e)}
  e.hidden=false;e.textContent=m;e.style.background=bad===1?'#b3261e':bad===0?'#1f7a3a':'#2a2b33';clearTimeout(e.t);if(!keep)e.t=setTimeout(function(){e.hidden=true},bad===1?9000:3500)}
-async function sendReq(k,v,label){if(!ME)return;stat('⏳ Envoi en cours : '+label+'…',2,1);
+async function sendReq(k,v,label){if(!ME)return;
  if(!SDB||!SDB.sb){put(k,v);stat('✅ Demande enregistrée (mode démo)',0);rebuild();renderA();return}
+ var old=CACHE[k];CACHE[k]={v:v,o:ME.uid};snapJ[k]=sj(v);stat('✅ Demande envoyée : '+label+' (confirmation en cours…)',0);beep();rebuild();renderA();if(curView==='me')renderMe();
  var to=function(p,ms){return Promise.race([p,new Promise(function(_,no){setTimeout(function(){no({net:1,message:'délai dépassé'})},ms)})])},e=null;
- try{var u=await to(SDB.sb.from('docs').update({value:v}).eq('key',k).select('key'),12000);e=u.error;
-  if(!e&&!(u.data&&u.data.length)){var r=await to(SDB.sb.from('docs').insert({key:k,value:v,owner:ME.uid}),12000);e=r.error}}catch(x){e=x}
- if(e){var net=e.net||/fetch|network|Failed|délai/i.test(e.message||'');
-  if(net){put(k,v);stat('📡 Réseau instable : la demande est gardée et sera renvoyée toute seule. ('+(e.message||'')+')',1)}
-  else{delete CACHE[k];stat('❌ Refusée par le serveur : '+(e.message||'erreur')+(e.code?' [code '+e.code+']':'')+(e.details?' · '+e.details:'')+(e.hint?' · '+e.hint:''),1)}
-  rebuild();renderA();return}
- CACHE[k]={v:v,o:ME.uid};snapJ[k]=sj(v);stat('✅ Demande envoyée au coordinateur : '+label+'. Suivez-la dans Profil → Mes demandes.',0);beep();rebuild();renderA();if(curView==='me')renderMe()}
+ try{var r=await to(SDB.sb.from('docs').insert({key:k,value:v,owner:ME.uid}),15000);e=r.error;
+  if(e&&e.code==='23505'){var u=await to(SDB.sb.from('docs').update({value:v}).eq('key',k),15000);e=u.error}}catch(x){e=x}
+ if(!e){stat('✅ Demande reçue par le serveur : '+label,0);return}
+ var net=e.net||/fetch|network|Failed|délai/i.test(e.message||'');
+ if(net){put(k,v);stat('📡 Réseau instable : votre demande est gardée et sera renvoyée toute seule.',1)}
+ else{if(old)CACHE[k]=old;else delete CACHE[k];rebuild();renderA();if(curView==='me')renderMe();stat('❌ Demande refusée par le serveur : '+(e.message||'erreur')+(e.code?' [code '+e.code+']':''),1)}}
 var pSeen=null;setInterval(function(){if(!ME||!ME.approved)return;
  var ks=pendKeys().filter(function(k){var o=CACHE[k];return o.o!==ME.uid&&(ADMIN||(k.indexOf('acq:')===0&&canVal(o.v.mid,o.v.pid)))});
  if(pSeen===null){pSeen=ks;return}
  var nw=ks.filter(function(k){return pSeen.indexOf(k)<0});pSeen=ks;
  if(nw.length){var v=CACHE[nw[0]].v,p=pById(v.pid||v.by);stat('📥 Nouvelle demande'+(nw.length>1?'s ('+nw.length+')':'')+' : '+(p?p.nom+' · ':'')+reqLabel(nw[0],v)+(ADMIN?'. Voir Gestion → À valider.':''),2);beep();if(navigator.vibrate)navigator.vibrate(80)}},3000);
 document.addEventListener('click',function(e){if(e.target.closest('[data-from]'))acStep='prog'},true);
+var EYE='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 12S5.5 5 12 5s10.5 7 10.5 7-4 7-10.5 7S1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE0='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3l18 18M10.6 5.2A10.7 10.7 0 0 1 12 5c6.500 0 10.500 7 10.500 7a17 17 0 0 1-3.200 4M6.600 6.600A17 17 0 0 0 1.500 12S5.500 19 12 19a10 10 0 0 0 4-.8M9.900 9.900a3 3 0 0 0 4.200 4.200"/></svg>';
+function eyeify(i){if(i.dataset.eye)return;i.dataset.eye=1;var w=document.createElement('div'),b=document.createElement('button');w.className='pwb';i.before(w);w.appendChild(i);b.type='button';b.className='eye';b.innerHTML=EYE;b.setAttribute('aria-label','Afficher le mot de passe');b.setAttribute('aria-pressed','false');
+ b.onclick=function(){var on=i.type==='password';i.type=on?'text':'password';b.innerHTML=on?EYE0:EYE;b.setAttribute('aria-pressed',on);b.setAttribute('aria-label',on?'Masquer le mot de passe':'Afficher le mot de passe');i.focus()};w.appendChild(b)}
+function eyeAll(){[].forEach.call(document.querySelectorAll('input[type=password]'),eyeify)}
+eyeAll();new MutationObserver(function(){requestAnimationFrame(eyeAll)}).observe(document.body,{childList:true,subtree:true});
 var acStep='list';
 $('v_acad').addEventListener('click',function(e){if(e.target.closest('.ai'))acStep='prog'},true);
 function acadSteps(){var el=$('v_acad'),ac=el.querySelector('.ac'),old=el.querySelector(':scope>.stp');if(old)old.remove();el.dataset.step=acStep;if(!ac||acStep==='list')return;
@@ -1479,7 +1506,7 @@ function renderAdm(){var el=$('v_adm');if(!ADMIN){el.innerHTML='';return}
   el.innerHTML='<div class="hero" style="margin-bottom:16px"><div class="hi"><h2>🛡️ Coordinateur</h2><div class="adx"><span>👥 <b>'+USERS.length+'</b> comptes</span><span>⏳ <b>'+pend+'</b> en attente</span><span>🔑 <b>'+USERS.filter(function(u){return u.reset}).length+'</b> oubliés</span></div></div></div>'
   +storeCard()+'<details class="dnx"><summary>📦 Importer l’ancienne Académie</summary>'+oldCard()+'</details>'+(function(){var un=people.filter(function(p){return !p.uid});return un.length?'<div class="ad2 me"><span></span><div><b>Lier mon compte à une fiche existante</b><br><small>Reprenez votre ancienne fiche (skills, points) au lieu d’en avoir une nouvelle.</small></div><div class="ca"><select id="lk_s">'+un.map(function(p){return '<option value="'+p.id+'">'+esc(p.nom)+'</option>'}).join('')+'</select><button class="btn sm" id="lk_b">Lier</button></div></div>':''})()
   +USERS.slice().sort(function(a,b){return ((b.reset?1:0)-(a.reset?1:0))||(a.approved-b.approved)||((b.role==='admin')-(a.role==='admin'))||String(a.nom).localeCompare(String(b.nom),'fr')}).map(function(u){var p=people.filter(function(x){return x.uid===u.uid})[0],me=u.uid===ME.uid,ad=u.role==='admin';
-   return '<div class="ad2'+(me?' me':'')+'"><span class="awi">'+(p?av(p):'<span class="av">'+esc((u.nom||'?').slice(0,2).toUpperCase())+'</span>')+'</span><div><b>'+esc(u.nom)+'</b>'+(ad&&u.approved?'<span class="adb">COORDINATEUR</span>':'')+(u.approved?'':' <span class="tag">· en attente</span>')+(u.reset?' <span class="adb">MOT DE PASSE OUBLIÉ</span>':'')+(me?' <span class="tag">· vous</span>':'')+'<br><small>'+esc(u.ident||'')+(hasP(u)?' · fiche « '+esc(hasP(u).nom)+' »':'')+'</small></div><div class="ca">'
+   return '<div class="ad2'+(me?' me':'')+'"><span class="awi">'+(p?av(p):'<span class="av">'+esc((u.nom||'?').slice(0,2).toUpperCase())+'</span>')+'</span><div><b>'+esc(u.nom)+'</b>'+(ad&&u.approved?'<span class="adb">COORDINATEUR</span>':supBadge(u.uid))+(u.approved?'':' <span class="tag">· en attente</span>')+(u.reset?' <span class="adb">MOT DE PASSE OUBLIÉ</span>':'')+(me?' <span class="tag">· vous</span>':'')+'<br><small>'+esc(u.ident||'')+(hasP(u)?' · fiche « '+esc(hasP(u).nom)+' »':'')+'</small></div><div class="ca">'
    +(me?'':!u.approved?linkSel(u)+'<button class="btn sm" data-ar="'+u.uid+':ok">✅ Approuver</button>':(hasP(u)?'':linkSel(u)+'<button class="ghost sm" data-ar="'+u.uid+':link">Lier</button>')+'<button class="ghost sm" data-ar="'+u.uid+':'+(ad?'demote':'promote')+'">'+(ad?'⬇️ Retirer':'⭐ Admin')+'</button><button class="ghost sm" data-ar="'+u.uid+':susp" title="Suspendre">⏸️ Bloquer</button><button class="'+(u.reset?'btn':'ghost')+' sm" data-rs="'+u.uid+'" title="Nouveau mot de passe">🔑 Code</button>')+'</div></div>'}).join('')}
  var paint=function(){draw();supBox();todoBox();admTabs()};paint();DB.users().then(function(u){USERS=u;if(curView==='admin')paint()})}
 $('v_adm').addEventListener('click',function(e){if(e.target.id==='imp_c'){if(navigator.clipboard)navigator.clipboard.writeText(OLDCMD).then(function(){toast('Commande copiée')});return}if(e.target.id==='imp_b'&&ADMIN){importOld($('imp_t').value);return}if(e.target.id==='st_p'&&ADMIN){purgeMedia();return}if(e.target.id==='lk_b'&&ADMIN){var t=pById(+$('lk_s').value),m=myP();if(!t)return;put('person:'+t.id,Object.assign({},pj(t),{uid:ME.uid}));if(m&&m.id!==t.id)rem('person:'+m.id);rebuild();renderAdm();toast('Compte relié à la fiche « '+t.nom+' »');return}
@@ -1603,7 +1630,7 @@ function authMsg(t){var m=$('au_m');m.hidden=!t;m.textContent=t||''}
 var amode='in';
 function authUI(){var fg=amode==='fg';$('au_n').style.display=amode==='up'?'':'none';$('au_p').style.display=fg?'none':'';$('au_fg').style.display=fg?'none':'';
  $('au_go').textContent=fg?'Prévenir le coordinateur':amode==='up'?'Créer mon compte':'Se connecter';[].forEach.call(document.querySelectorAll('[data-am]'),function(b){b.classList.toggle('on',b.dataset.am===amode)});
- $('au_p').autocomplete=amode==='up'?'new-password':'current-password';
+ $('au_p').autocomplete=amode==='up'?'new-password':'current-password';$('au_p2').style.display=amode==='up'?'':'none';
  $('au_h').textContent=fg?'Entrez votre email ou numéro : le coordinateur recevra votre demande et vous donnera un mot de passe provisoire.':amode==='up'?'Le premier compte créé devient le coordinateur : c’est vous, créez-le en premier.':'Première fois ? Cliquez sur « Inscription » : le premier compte créé est le coordinateur.';authMsg('')}
 function showAuth(){$('auth').hidden=false;$('au_f').hidden=false;$('au_w').hidden=true;$('au_mode').textContent=DB===SDB?'Réseau en ligne · synchronisation en direct':DB===LDB?'Mode démo local (données dans ce navigateur uniquement)':'Hors ligne';authUI()}
 function showPending(){$('auth').hidden=false;$('au_f').hidden=true;$('au_w').hidden=false;$('au_wt').textContent='Compte créé : en attente d’approbation par le coordinateur.'}
@@ -1626,9 +1653,10 @@ $('auth').addEventListener('click',async function(e){var b=e.target.closest('but
  if(b.id==='au_o'){await DB.signOut();location.reload();return}
  if(b.id==='au_r'){try{var u2=await DB.restore();if(u2)enter(u2)}catch(x){}return}
  if(b.id==='au_go'){var id=$('au_i').value.trim(),pw=$('au_p').value,nom=$('au_n').value.trim().replace(/\s+/g,' ');
-  try{if(amode==='fg'){if(!id)throw new Error('Entrez votre email ou numéro de téléphone.');await DB.requestReset(id);authMsg('Demande envoyée. Le coordinateuristrateur vous donnera un mot de passe provisoire.');return}if(!id||pw.length<6)throw new Error('Identifiant et mot de passe (6 caractères min.) requis.');if(amode==='up'&&!nom)throw new Error('Entrez votre nom.');
+  if(amode==='up'&&pw!==$('au_p2').value){authMsg('Les deux mots de passe sont différents.');return}
+  try{if(amode==='fg'){if(!id)throw new Error('Entrez votre email ou numéro de téléphone.');await DB.requestReset(id);authMsg('Demande envoyée. Le coordinateur vous donnera un mot de passe provisoire.');return}if(!id||pw.length<6)throw new Error('Identifiant et mot de passe (6 caractères min.) requis.');if(amode==='up'&&!nom)throw new Error('Entrez votre nom.');
    var u3=amode==='up'?await DB.signUp(id,pw,nom):await DB.signIn(id,pw);enter(u3)}catch(x){var m=String(x.message||'Erreur');if(/already (been )?registered|already exists/i.test(m)){amode='in';authUI();authMsg('Ce compte existe déjà : utilisez « Connexion » avec le même identifiant et mot de passe. Si « Profil introuvable » s’affiche, relancez le script SQL à jour dans Supabase.')}else if(/signups? (are )?disabled|not allowed/i.test(m)){authMsg('Inscriptions désactivées dans Supabase. Diagnostic ci-dessous.');runDiag()}else if(/fetch|network|load failed/i.test(m)){authMsg('Impossible de joindre le serveur Supabase. Diagnostic ci-dessous.');runDiag()}else authMsg(m)}}});
-$('au_p').addEventListener('keydown',function(e){if(e.key==='Enter')$('au_go').click()});
+$('au_p').addEventListener('keydown',function(e){if(e.key==='Enter'&&amode!=='up')$('au_go').click()});$('au_p2').addEventListener('keydown',function(e){if(e.key==='Enter')$('au_go').click()});
 $('lo').onclick=async function(){await DB.signOut();location.reload()};
 var bootT=null;
 function boot(on){var b=$('boot');clearTimeout(bootT);b.style.display=on?'flex':'none';if(!on)return;$('boot_t').textContent='';$('boot_r').hidden=true;
@@ -1668,7 +1696,7 @@ function fix(root){var w=document.createTreeWalker(root,4),l=[],n=root.nodeType=
   while(t&&(m=re.exec(t.data))){var r=t.splitText(m.index);r.data=r.data.slice(m[0].length);
    var v=document.createElementNS('http://www.w3.org/2000/svg','svg'),p=document.createElementNS('http://www.w3.org/2000/svg','path');
    v.setAttribute('viewBox','0 0 24 24');v.setAttribute('class','ico');v.setAttribute('aria-hidden','true');p.setAttribute('d',P[m[1]]);v.appendChild(p);r.parentNode.insertBefore(v,r);t=r}})}
-new MutationObserver(function(ms){ms.forEach(function(x){if(x.type==='characterData')fix(x.target);else x.addedNodes.forEach(function(n){if(n.isConnected)fix(n)})})}).observe(document.body,{childList:true,subtree:true,characterData:true});
+(function(){var q=[],on=0;return new MutationObserver(function(ms){ms.forEach(function(x){if(x.type==='characterData')q.push(x.target);else x.addedNodes.forEach(function(n){q.push(n)})});if(!on){on=1;requestAnimationFrame(function(){on=0;var l=q;q=[];l.forEach(function(n){if(n.isConnected)fix(n)})})}})})().observe(document.body,{childList:true,subtree:true,characterData:true});
 fix(document.body)})();
 </script>
 <script>
