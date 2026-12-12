@@ -1669,6 +1669,20 @@ boot(true);
  if(!demo){try{await SDB.init(DEF_CFG);DB=SDB}catch(e){DB=DEAD;showAuth();authMsg('Connexion au serveur impossible. Vérifiez votre connexion Internet, puis rechargez la page.');return}}
  var u=null;try{u=await DB.restore()}catch(e){}if(u)enter(u);else showAuth()})();
 (function(){var v='overview';try{v=localStorage.getItem('squad_view_v1')||v}catch(e){}})();
+
+/* État de l'interface conservé à chaque mise à jour : listes ouvertes, défilement, recherches */
+var UI_OPEN={};
+function dKey(d){var v=d.closest('[id^=v_]');return (v?v.id:'')+'|'+((d.querySelector('summary')||d).textContent||'').replace(/\(\d+\)/g,'').replace(/\s+/g,' ').trim().slice(0,40)}
+function applyOpen(root){[].forEach.call((root||document).querySelectorAll('details'),function(d){var k=dKey(d);if(k in UI_OPEN&&d.open!==UI_OPEN[k])d.open=UI_OPEN[k]})}
+document.addEventListener('toggle',function(e){var d=e.target;if(d&&d.tagName==='DETAILS')UI_OPEN[dKey(d)]=d.open},true);
+new MutationObserver(function(){requestAnimationFrame(function(){applyOpen()})}).observe(document.body,{childList:true,subtree:true});
+function keepUI(name){var f=window[name];if(typeof f!=='function')return;window[name]=function(){
+ var y=window.scrollY,sc=[].slice.call(document.querySelectorAll('[id]')).filter(function(e){return e.scrollTop>0}).map(function(e){return[e.id,e.scrollTop]}),
+  qs=[].slice.call(document.querySelectorAll('input[type=search],input[id$=_q]')).map(function(i){return[i.id,i.value,i===document.activeElement,i.selectionStart]});
+ var r=f.apply(this,arguments);applyOpen();
+ qs.forEach(function(q){var i=q[0]&&document.getElementById(q[0]);if(i&&i.value!==q[1]){i.value=q[1];if(i.oninput)i.oninput();else i.dispatchEvent(new Event('input',{bubbles:true}))}if(i&&q[2]){i.focus();try{i.setSelectionRange(q[3],q[3])}catch(e){}}});
+ sc.forEach(function(p){var e=document.getElementById(p[0]);if(e)e.scrollTop=p[1]});if(Math.abs(window.scrollY-y)>2)window.scrollTo(0,y);return r}}
+['renderAdm','renderMe','renderA','renderP','renderT','renderO','renderNet','renderCompo','renderRank'].forEach(keepUI);
 </script>
 <script>
 (function(){
