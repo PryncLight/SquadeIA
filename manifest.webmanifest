@@ -1,1 +1,32 @@
-{"name": "SQUAD.AI", "short_name": "SQUAD", "start_url": "./", "scope": "./", "display": "standalone", "background_color": "#121316", "theme_color": "#121316", "icons": [{"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"}, {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}]}
+{
+ "name": "ARK · Canaan Church",
+ "short_name": "ARK",
+ "description": "L'équipe média de Canaan Church : classement, académie, messages et projets.",
+ "lang": "fr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "portrait",
+ "background_color": "#0f1013",
+ "theme_color": "#121316",
+ "icons": [
+  {
+   "src": "icon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "icon-512-maskable.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ]
+}
