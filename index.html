@@ -1058,7 +1058,7 @@ var LDB={U:function(){return JSON.parse(localStorage.getItem('sq_u')||'[]')},SU:
   Object.keys(n).forEach(function(k){if(sj(n[k])!==sj(o[k]))cb({key:k,v:n[k].v,o:n[k].o})});Object.keys(o).forEach(function(k){if(!(k in n))cb({key:k,v:null})})})}};
 var SDB={sb:null,init:async function(c){var get=function(src){return new Promise(function(ok,ko){var t=document.createElement('script');t.crossOrigin='anonymous';t.src=src;var fail=function(){t.remove();ko(new Error('Chargement impossible'))},w=setTimeout(fail,9000);t.onload=function(){clearTimeout(w);ok()};t.onerror=function(){clearTimeout(w);fail()};document.head.appendChild(t)})},p='@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js';
   try{await get('supabase.min.js')}catch(e){try{await get('https://cdn.jsdelivr.net/npm/'+p)}catch(e2){await get('https://unpkg.com/'+p)}}this.sb=supabase.createClient(c.url,c.key)},
- pr:function(p){return{uid:p.uid,ident:p.ident,nom:p.nom,role:p.role,approved:p.approved,reset:!!p.reset_requested}},
+ pr:function(p){return{uid:p.uid,ident:p.ident,nom:p.nom,role:p.role,approved:p.approved,reset:!!p.reset_requested,c:p.created_at||''}},
  prof:async function(u){var q=function(sb){return sb.from('profiles').select('*').eq('uid',u.id).maybeSingle()},r=await q(this.sb);
   if(r.error&&/permission|42501/i.test((r.error.code||'')+' '+r.error.message))throw new Error('Permission refusée sur la table « profiles » : exécutez le script SQL à jour (il contient maintenant les GRANT), puis réessayez.');
   if(!r.data){await this.sb.rpc('ensure_profile');r=await q(this.sb)}
@@ -1072,7 +1072,7 @@ var SDB={sb:null,init:async function(c){var get=function(src){return new Promise
   var both=await Promise.all([sb.from('docs').select(col).not('key','like','msg:%'),sb.from('docs').select(col).like('key','msg:%').order('key',{ascending:false}).limit(400)]),r1=both[0],r2=both[1];
   this.ok=!(r1.error||r2.error);if(!this.ok)return Object.keys(old).map(function(k){return{key:k,v:old[k].v,o:old[k].o}});
   var list=r1.data.concat(r2.data),me=this;me.seen={};me.since=me.since||'1970-01-01';list.forEach(function(d){me.seen[d.key]=d.updated_at;if(d.updated_at>me.since)me.since=d.updated_at});var need=list.filter(function(d){return !old[d.key]||old[d.key].t!==d.updated_at}).map(function(d){return d.key}),got={},now={};
-  for(var i=0;i<need.length;i+=40){var r=await sb.from('docs').select('key,value').in('key',need.slice(i,i+40));(r.data||[]).forEach(function(d){got[d.key]=d.value})}
+  var ch=[];for(var i=0;i<need.length;i+=50)ch.push(need.slice(i,i+50));for(var j=0;j<ch.length;j+=4){var rs=await Promise.all(ch.slice(j,j+4).map(function(c){return sb.from('docs').select('key,value').in('key',c)}));rs.forEach(function(r){(r.data||[]).forEach(function(d){got[d.key]=d.value})})}
   list.forEach(function(d){if(d.key in got)now[d.key]={t:d.updated_at,v:got[d.key],o:d.owner};else if(old[d.key])now[d.key]={t:old[d.key].t,v:old[d.key].v,o:d.owner}});
   try{if(C)await C.put(url,new Response(JSON.stringify(now)))}catch(e){}
   return Object.keys(now).map(function(k){return{key:k,v:now[k].v,o:now[k].o}})},
@@ -1339,8 +1339,9 @@ $('v_acad').addEventListener('click',function(e){var b=e.target.closest('[data-s
 function approveSk(k){var o=CACHE[k],v=o.v;v.mods.forEach(function(m,i){var id=v.id+i;put('mod:'+id,{id:id,skill:v.nom,nom:m.nom,pts:m.pts,by:v.by,at:Date.now()})});put('ref:'+v.id,{skill:v.nom,pid:v.by,uid:o.o});v.mods.forEach(function(m,i){var id=v.id+i;put('acq:'+id+':'+v.by,{mid:id,pid:v.by,st:'valid',at:Date.now()})});toast('Skill ajouté');rem(k)}
 function skOf(mid){var m=CACHE['mod:'+mid];return m?norm(m.v.skill):''}
 function canVal(mid,pid){if(!ME)return false;var sk=skOf(mid),p=pById(+pid),self=!!p&&p.uid===ME.uid,r=Object.keys(CACHE).filter(function(k){return k.indexOf('ref:')===0&&norm(CACHE[k].v.skill)===sk&&CACHE[k].v.uid})[0];
- if(r){var u=CACHE[r].v.uid;return (ME.uid===u&&!self)||(ADMIN&&!!p&&(p.uid===u||self))}
- var s=CACHE['sup:'+ME.uid];return ADMIN||(!self&&!!s&&s.v.skills.some(function(x){return norm(x)===sk}))}
+ var s=CACHE['sup:'+ME.uid],isS=!!s&&s.v.skills.some(function(x){return norm(x)===sk});
+ if(r){var u=CACHE[r].v.uid;return ADMIN||(ME.uid===u&&!self)||(isS&&!self&&!!p&&p.uid!==u)}
+ return ADMIN||(!self&&isS)}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-rv],[data-at]');if(!b||!ADMIN)return;var a=b.dataset.rv?b.dataset.rv.split(':'):[b.dataset.at,aWho],c=CACHE['acq:'+a[0]+':'+a[1]];
  if(b.dataset.at&&c&&c.v.st==='valid')return;if(!canVal(a[0],a[1])){e.stopPropagation();toast('Seul le référent de ce skill peut valider')}},true);
 var propSup=propBox;propBox=function(){propSup();var el=$('v_acad');if(!el||!ME||ADMIN)return;
@@ -1407,16 +1408,16 @@ function logDec(k,o,st){if(!(o.o&&o.o!==ME.uid))return;var t=k.split(':')[0],v=o
  else if(t==='rec'){x.ic=ok?'⚖️':'✕';x.t=ok?'Réclamation acceptée':'Réclamation refusée';x.m=x.l}
  else if(t==='skp'){x.ic=ok?'✨':'✕';x.t=ok?'Skill approuvé':'Skill refusé';x.m=v.nom+(ok?' · vous gagnez +'+(v.mods||[]).reduce(function(a,z){return a+z.pts},0)+' points':'')}
  else{x.ic=ok?'📚':'✕';x.t=ok?'Module publié':'Module refusé';x.m=v.nom+' ('+v.skill+')'}
- put0('dec:'+o.o+':'+Date.now()+Math.floor(Math.random()*999),x)}
+ decPut('dec:'+o.o+':'+Date.now()+Math.floor(Math.random()*999),x)}
 var NQ=[],NK={},NI=0,NIntro=false,NEl=null;
-function ntfItem(k,v){return{k:k,ic:v.ic||(v.st==='valid'?'✅':'✕'),t:v.t||(v.st==='valid'?'Demande validée':'Demande refusée'),m:v.m||v.l||'',at:v.at||0}}
+function ntfItem(k,v){return{k:k,ic:v.ic||(v.st==='valid'?'✅':'✕'),t:v.t||(v.st==='valid'?'Demande validée':'Demande refusée'),m:v.m||v.l||'',at:v.at||0,ns:v.ns}}
 function ntfSeen(a){try{var k='sq_dec_'+ME.uid;if(a>(+localStorage.getItem(k)||0))localStorage.setItem(k,a)}catch(e){}}
 function ntfDraw(){var n=NQ.length;
  if(!NEl){NEl=document.createElement('div');NEl.className='ldg ntf';NEl.setAttribute('role','dialog');NEl.setAttribute('aria-modal','true');NEl.style.zIndex=10001;document.body.appendChild(NEl);
   NEl.onclick=function(e){e.stopPropagation();var b=e.target.closest('button');if(!b)return;var a=b.dataset.a;if(a==='go'){NI=0;NIntro=false;ntfDraw()}else if(a==='next'){NI++;ntfDraw()}else ntfClose()}}
  var it=NQ[NI],h;
  if(NIntro)h='<div class="nc"><div class="ni">🔔</div><h3>Quoi de neuf ?</h3><p>'+n+' nouveautés depuis votre dernière visite</p><button type="button" class="btn" data-a="go">Explorer</button></div>';
- else{if(ME)ntfSeen(it.at);var last=NI>=n-1;h='<div class="nc"><small class="nn">'+(n>1?(NI+1)+' / '+n:'')+'</small><div class="ni">'+esc(it.ic)+'</div><h3>'+esc(it.t)+'</h3><p>'+esc(it.m)+'</p><button type="button" class="btn" data-a="'+(last?'x':'next')+'">'+(last?'OK':'Suivant')+'</button></div>'}
+ else{if(ME&&!it.ns)ntfSeen(it.at);var last=NI>=n-1;h='<div class="nc"><small class="nn">'+(n>1?(NI+1)+' / '+n:'')+'</small><div class="ni">'+esc(it.ic)+'</div><h3>'+esc(it.t)+'</h3><p>'+esc(it.m)+'</p><button type="button" class="btn" data-a="'+(last?'x':'next')+'">'+(last?'OK':'Suivant')+'</button></div>'}
  NEl.innerHTML=h;NEl.querySelector('button').focus()}
 function ntfClose(){if(NEl){NEl.remove();NEl=null}NQ=[];NI=0;NIntro=false}
 function ntfFeed(l){l=l.filter(function(x){return !NK[x.k]}).sort(function(a,b){return a.at-b.at});if(!l.length)return;var was=!!NEl;
@@ -1440,7 +1441,7 @@ $('v_adm').addEventListener('click',function(e){var b=e.target.closest('[data-qy
 function joinProj(v){var pj=projects.filter(function(x){return x.id===v.ann})[0],a=CACHE['ann:'+v.ann];
  if(pj){if(pj.pers.indexOf(v.pid)<0)pj.pers.push(v.pid);saveP()}else if(a){var l=(a.v.pers||[]).filter(function(i){return i!==v.pid});l.push(v.pid);put('ann:'+v.ann,Object.assign({},a.v,{pers:l}))}}
 var mdOpen=false,meQ=renderMe;renderMe=function(){meQ();if(!ME||ADMIN)return;
- var r=pendKeys().filter(function(k){return CACHE[k].o===ME.uid}).map(function(k){return{l:reqLabel(k,CACHE[k].v),st:'wait',at:CACHE[k].v.at||0}}).concat(Object.keys(CACHE).filter(function(k){return k.indexOf('dec:'+ME.uid+':')===0}).map(function(k){return CACHE[k].v})).sort(function(a,b){return b.at-a.at}).slice(0,20);
+ var r=pendKeys().filter(function(k){return CACHE[k].o===ME.uid}).map(function(k){return{l:reqLabel(k,CACHE[k].v),st:'wait',at:CACHE[k].v.at||0}}).concat(Object.keys(CACHE).filter(function(k){return k.indexOf('dec:'+ME.uid+':')===0}).map(function(k){return CACHE[k].v}).filter(function(v){return !v.n})).sort(function(a,b){return b.at-a.at}).slice(0,20);
  $('v_me').insertAdjacentHTML('afterbegin','<details class="prop" id="md_req"'+(mdOpen?' open':'')+'><summary><b>📨 Mes demandes ('+r.length+')</b></summary>'+(r.map(function(x){return '<div><span><small>'+esc(x.l)+'</small></span><b>'+(x.st==='valid'?'✅ Validée':x.st==='no'?'✕ Refusée':'⏳ En attente')+'</b></div>'}).join('')||'<small>Aucune demande.</small>')+'</details>');
  $('md_req').ontoggle=function(){mdOpen=this.open}};
 var qSig='';setInterval(function(){if(!ME||!ME.approved)return;
@@ -1501,14 +1502,44 @@ async function sendReq(k,v,label){if(!ME)return;
  var net=e.net||/fetch|network|Failed|délai/i.test(e.message||'');
  if(net){put(k,v);stat('📡 Réseau instable : votre demande est gardée et sera renvoyée toute seule.',1)}
  else{if(old)CACHE[k]=old;else delete CACHE[k];rebuild();renderA();if(curView==='me')renderMe();stat('❌ Demande refusée par le serveur : '+(e.message||'erreur')+(e.code?' [code '+e.code+']':''),1)}}
-async function writeDoc(k,v,label){if(!ME)return;
- if(!SDB||!SDB.sb){put(k,v);stat('✅ '+label,0);rebuild();renderA();return}
+async function writeDoc(k,v,label,cb){if(!ME)return;
+ if(!SDB||!SDB.sb){put(k,v);stat('✅ '+label,0);rebuild();renderA();if(cb)cb();return}
  var old=CACHE[k];CACHE[k]={v:v,o:ME.uid};snapJ[k]=sj(v);rebuild();renderA();
  var e=null;try{var r=await SDB.sb.from('docs').insert({key:k,value:v,owner:ME.uid});e=r.error;
   if(e&&e.code==='23505'){var u=await SDB.sb.from('docs').update({value:v}).eq('key',k);e=u.error}}catch(x){e=x}
- if(!e){stat('✅ '+label,0);return}
+ if(!e){stat('✅ '+label,0);if(cb)cb();return}
  if(old)CACHE[k]=old;else delete CACHE[k];rebuild();renderA();
  stat('❌ Refusé par le serveur : '+(e.message||'erreur')+(e.code?' ['+e.code+']':''),1)}
+function decPut(k,v){if(typeof SDB!=='undefined'&&SDB&&SDB.sb)SDB.nk=k;DB.put(k,v)}
+function ntfSend(uid,x){if(!uid||!ME||uid===ME.uid)return;decPut('dec:'+uid+':'+Date.now()+Math.floor(Math.random()*999),Object.assign({st:'valid',at:Date.now(),n:1,rf:1,l:x.m||x.t},x))}
+function ntfRole(a,uid){var m={promote:{ic:'⭐',t:'Vous êtes administrateur',m:'Vous avez désormais tous les pouvoirs de coordinateur, sauf la suppression de comptes.'},demote:{ic:'⬇️',t:'Rôle modifié',m:'Vous n’êtes plus administrateur.'},ok:{ic:'🎉',t:'Compte approuvé',m:'Bienvenue dans le réseau ARK !'}}[a];if(m)ntfSend(uid,m)}
+function supN(uid,b,a){a.filter(function(x){return b.indexOf(x)<0}).forEach(function(s){ntfSend(uid,{ic:'🛡️',t:'Vous êtes supérieur',m:'Vous pouvez désormais valider les demandes de « '+s+' » dans Apprendre.'})});
+ b.filter(function(x){return a.indexOf(x)<0}).forEach(function(s){ntfSend(uid,{ic:'ℹ️',t:'Titre retiré',m:'Vous n’êtes plus supérieur de « '+s+' ».'})})}
+var put_s=put;put=function(k,v){var b=(CACHE[k]&&CACHE[k].v.skills)||[],r=put_s.apply(this,arguments);if(k.indexOf('sup:')===0&&ADMIN)supN(k.slice(4),b,(v&&v.skills)||[]);return r};
+var rem_s=rem;rem=function(k){var b=(CACHE[k]&&CACHE[k].v.skills)||[],r=rem_s.apply(this,arguments);if(k.indexOf('sup:')===0&&ADMIN)supN(k.slice(4),b,[]);return r};
+function ownUid(){var a=USERS.filter(function(u){return u.role==='admin'&&u.approved}).sort(function(x,y){return String(x.c||'').localeCompare(String(y.c||''))});return a.length?a[0].uid:''}
+var RF0=Date.now();
+function mySupSkills(){var c=CACHE['sup:'+ME.uid];return c&&c.v.skills?c.v.skills:[]}
+function isValidator(){return !!ME&&!ADMIN&&(mySupSkills().length>0||Object.keys(CACHE).some(function(k){return k.indexOf('ref:')===0&&CACHE[k].v.uid===ME.uid}))}
+function supQ(){if(!ME||ADMIN)return[];return pendKeys().filter(function(k){var v=CACHE[k].v;return k.indexOf('acq:')===0&&canVal(v.mid,v.pid)})}
+function supBoxA(){var el=$('v_acad');if(!el||!isValidator())return;var o=el.querySelector('[data-sec=supq]');if(o)o.remove();var l=supQ(),sk=mySupSkills();
+ el.insertAdjacentHTML('afterbegin','<div class="prop" data-sec="supq"><b>🛡️ À valider ('+l.length+')</b><small>'+(sk.length?'Supérieur · '+esc(sk.join(' · ')):'Référent')+'</small>'
+ +(l.map(function(k){var v=CACHE[k].v,p=pById(v.pid);return '<div><span><b>'+esc(p?p.nom:'Membre')+'</b><small>'+esc(reqLabel(k,v))+'</small></span><button class="btn sm" data-sqy="'+k+'">✅</button><button class="ghost sm" data-sqn="'+k+'">✕</button></div>'}).join('')||'<small>Rien à valider ✅</small>')+'</div>')}
+var rA_s=renderA;renderA=function(){rA_s();supBoxA()};
+var rM_s=renderMe;renderMe=function(){rM_s();var sk=ME&&!ADMIN?mySupSkills():[];if(sk.length&&$('v_me'))$('v_me').insertAdjacentHTML('afterbegin','<div class="pill">🛡️ Supérieur · '+esc(sk.join(' · '))+'</div>')};
+document.addEventListener('click',function(e){var b=e.target.closest('[data-sqy],[data-sqn]');if(!b||ADMIN)return;var ok=!!b.dataset.sqy,k=b.dataset.sqy||b.dataset.sqn,c=CACHE[k];if(!c||k.indexOf('acq:')!==0)return;var v=c.v;
+ if(!canVal(v.mid,v.pid)){toast('Vous ne pouvez pas valider cette demande');return}
+ if(ok)writeDoc(k,Object.assign({},v,{st:'valid',at:Date.now()}),'Acquis validé',function(){logDec(k,c,'valid')});else{rem(k);rebuild();renderA()}});
+function roleRefresh(){DB.restore().then(function(u2){if(u2&&(u2.role!==ME.role||u2.approved!==ME.approved)){location.reload();return}rebuild();if(curView==='acad')renderA();if(curView==='me')renderMe()}).catch(function(){})}
+var sqSig='';setInterval(function(){if(!ME||!ME.approved)return;
+ Object.keys(CACHE).filter(function(k){return k.indexOf('dec:'+ME.uid+':')===0&&CACHE[k].v.rf&&CACHE[k].v.at>RF0-120000&&!NK['rf'+k]}).forEach(function(k){NK['rf'+k]=1;roleRefresh()});
+ var l=supQ(),t=document.querySelector('#tabs [data-v="acad"]');
+ if(t){var bd=t.querySelector('.pdn');if(!bd){bd=document.createElement('i');bd.className='pdn';t.appendChild(bd)}bd.textContent=l.length;bd.hidden=!l.length}
+ var sig=JSON.stringify([l,mySupSkills()]);if(sig===sqSig)return;sqSig=sig;
+ var sk='sq_sq_'+ME.uid,old=null;try{old=JSON.parse(localStorage.getItem(sk))}catch(e){}
+ if(isValidator()){if(old){var nw=l.filter(function(k){return old.indexOf(k)<0});if(nw.length)ntfFeed(nw.map(function(k){var v=CACHE[k].v,p=pById(v.pid);return{k:'sq'+k,ic:'📥',t:'Nouvelle demande',m:(p?p.nom:'Un membre')+' · '+reqLabel(k,v),at:v.at||Date.now(),ns:1}}))}
+  try{localStorage.setItem(sk,JSON.stringify(l.slice(-200)))}catch(e){}}
+ if(curView==='acad')renderA()},4000);
 var pSeen=null;setInterval(function(){if(!ME||!ME.approved)return;
  var ks=pendKeys().filter(function(k){var o=CACHE[k];return o.o!==ME.uid&&(ADMIN||(k.indexOf('acq:')===0&&canVal(o.v.mid,o.v.pid)))});
  if(pSeen===null){pSeen=ks;return}
@@ -1539,18 +1570,18 @@ function renderAdm(){var el=$('v_adm');if(!ADMIN){el.innerHTML='';return}
  function draw(){var pend=USERS.filter(function(u){return !u.approved}).length;
   el.innerHTML='<div class="hero" style="margin-bottom:16px"><div class="hi"><h2>🛡️ Coordinateur</h2><div class="adx"><span>👥 <b>'+USERS.length+'</b> comptes</span><span>⏳ <b>'+pend+'</b> en attente</span><span>🔑 <b>'+USERS.filter(function(u){return u.reset}).length+'</b> oubliés</span></div></div></div>'
   +storeCard()+'<details class="dnx"><summary>📦 Importer l’ancienne Académie</summary>'+oldCard()+'</details>'+(function(){var un=people.filter(function(p){return !p.uid});return un.length?'<div class="ad2 me"><span></span><div><b>Lier mon compte à une fiche existante</b><br><small>Reprenez votre ancienne fiche (skills, points) au lieu d’en avoir une nouvelle.</small></div><div class="ca"><select id="lk_s">'+un.map(function(p){return '<option value="'+p.id+'">'+esc(p.nom)+'</option>'}).join('')+'</select><button class="btn sm" id="lk_b">Lier</button></div></div>':''})()
-  +USERS.slice().sort(function(a,b){return ((b.reset?1:0)-(a.reset?1:0))||(a.approved-b.approved)||((b.role==='admin')-(a.role==='admin'))||String(a.nom).localeCompare(String(b.nom),'fr')}).map(function(u){var p=people.filter(function(x){return x.uid===u.uid})[0],me=u.uid===ME.uid,ad=u.role==='admin';
-   return '<div class="ad2'+(me?' me':'')+'"><span class="awi">'+(p?av(p):'<span class="av">'+esc((u.nom||'?').slice(0,2).toUpperCase())+'</span>')+'</span><div><b>'+esc(u.nom)+'</b>'+(ad&&u.approved?'<span class="adb">COORDINATEUR</span>':supBadge(u.uid))+(u.approved?'':' <span class="tag">· en attente</span>')+(u.reset?' <span class="adb">MOT DE PASSE OUBLIÉ</span>':'')+(me?' <span class="tag">· vous</span>':'')+'<br><small>'+esc(u.ident||'')+(hasP(u)?' · fiche « '+esc(hasP(u).nom)+' »':'')+'</small></div><div class="ca">'
-   +(me?'':!u.approved?linkSel(u)+'<button class="btn sm" data-ar="'+u.uid+':ok">✅ Approuver</button>':(hasP(u)?'':linkSel(u)+'<button class="ghost sm" data-ar="'+u.uid+':link">Lier</button>')+'<button class="ghost sm" data-ar="'+u.uid+':'+(ad?'demote':'promote')+'">'+(ad?'⬇️ Retirer':'⭐ Admin')+'</button><button class="ghost sm" data-ar="'+u.uid+':susp" title="Suspendre">⏸️ Bloquer</button><button class="'+(u.reset?'btn':'ghost')+' sm" data-rs="'+u.uid+'" title="Nouveau mot de passe">🔑 Code</button>')+'</div></div>'}).join('')}
+  +USERS.slice().sort(function(a,b){return ((b.reset?1:0)-(a.reset?1:0))||(a.approved-b.approved)||((b.role==='admin')-(a.role==='admin'))||String(a.nom).localeCompare(String(b.nom),'fr')}).map(function(u){var p=people.filter(function(x){return x.uid===u.uid})[0],me=u.uid===ME.uid,ad=u.role==='admin',ow=u.uid===ownUid()&&ME.uid!==ownUid();
+   return '<div class="ad2'+(me?' me':'')+'"><span class="awi">'+(p?av(p):'<span class="av">'+esc((u.nom||'?').slice(0,2).toUpperCase())+'</span>')+'</span><div><b>'+esc(u.nom)+'</b>'+(ad&&u.approved?'<span class="adb">'+(u.uid===ownUid()?'PROPRIÉTAIRE':'COORDINATEUR')+'</span>':supBadge(u.uid))+(u.approved?'':' <span class="tag">· en attente</span>')+(u.reset?' <span class="adb">MOT DE PASSE OUBLIÉ</span>':'')+(me?' <span class="tag">· vous</span>':'')+'<br><small>'+esc(u.ident||'')+(hasP(u)?' · fiche « '+esc(hasP(u).nom)+' »':'')+'</small></div><div class="ca">'
+   +(me||ow?'':!u.approved?linkSel(u)+'<button class="btn sm" data-ar="'+u.uid+':ok">✅ Approuver</button>':(hasP(u)?'':linkSel(u)+'<button class="ghost sm" data-ar="'+u.uid+':link">Lier</button>')+'<button class="ghost sm" data-ar="'+u.uid+':'+(ad?'demote':'promote')+'">'+(ad?'⬇️ Retirer':'⭐ Admin')+'</button><button class="ghost sm" data-ar="'+u.uid+':susp" title="Suspendre">⏸️ Bloquer</button><button class="'+(u.reset?'btn':'ghost')+' sm" data-rs="'+u.uid+'" title="Nouveau mot de passe">🔑 Code</button>')+'</div></div>'}).join('')}
  var paint=function(){draw();supBox();todoBox();admTabs()};paint();DB.users().then(function(u){USERS=u;if(curView==='admin')paint()})}
 $('v_adm').addEventListener('click',function(e){if(e.target.id==='imp_c'){if(navigator.clipboard)navigator.clipboard.writeText(OLDCMD).then(function(){toast('Commande copiée')});return}if(e.target.id==='imp_b'&&ADMIN){importOld($('imp_t').value);return}if(e.target.id==='st_p'&&ADMIN){purgeMedia();return}if(e.target.id==='lk_b'&&ADMIN){var t=pById(+$('lk_s').value),m=myP();if(!t)return;put('person:'+t.id,Object.assign({},pj(t),{uid:ME.uid}));if(m&&m.id!==t.id)rem('person:'+m.id);rebuild();renderAdm();toast('Compte relié à la fiche « '+t.nom+' »');return}
  var b=e.target.closest('[data-ar]');if(!b||!ADMIN)return;var a=b.dataset.ar.split(':'),uid=a[0],act=a[1];if(uid===ME.uid)return;
  var u=USERS.filter(function(x){return x.uid===uid})[0],ch={link:{},ok:{approved:true},promote:{role:'admin',approved:true},demote:{role:'member'},susp:{approved:false}}[act];if(!u||!ch)return;
- if(act==='promote'&&!confirm('Nommer '+u.nom+' administrateur ? Cette personne aura les mêmes pouvoirs que vous.'))return;if(act==='susp'&&!confirm('Suspendre '+u.nom+' ? Il/elle n’aura plus accès au réseau.'))return;
+ if(act==='promote'&&!confirm('Nommer '+u.nom+' administrateur ? Cette personne aura tous les pouvoirs, sauf supprimer des comptes.'))return;if(act==='susp'&&!confirm('Suspendre '+u.nom+' ? Il/elle n’aura plus accès au réseau.'))return;
  var sl=document.querySelector('select[data-lk="'+uid+'"]'),pid=sl?+sl.value:0;
  if(act==='link'){if(pid)linkPerson(uid,pid).then(function(){rebuild();renderAdm();toast('Fiche liée à ce compte')});return}
  var lk=(act==='ok'&&pid)?linkPerson(uid,pid):Promise.resolve();
- lk.then(function(){return DB.setUser(uid,ch)}).then(function(){Object.assign(u,ch);rebuild();renderAdm();toast(act==='ok'&&pid?'Compte approuvé et relié à sa fiche':'Compte mis à jour')})});
+ lk.then(function(){return DB.setUser(uid,ch)}).then(function(){Object.assign(u,ch);ntfRole(act,uid);rebuild();renderAdm();toast(act==='ok'&&pid?'Compte approuvé et relié à sa fiche':'Compte mis à jour')})});
 var rSk='';
 function rankFor(sk){var x=sk?aGet(sk):null;return people.map(function(p){return{p:p,e:sk?aEarn(x,p.id):totalPts(p.id)}}).sort(function(a,b){return b.e-a.e||a.p.nom.localeCompare(b.p.nom,'fr')})}
 function renderRank(){var el=$('v_rank'),sk=rSk,x=sk?aGet(sk):null,rk=rankFor(sk),mx=Math.max.apply(null,[1].concat(rk.map(function(r){return r.e}))),me=myP(),
@@ -1609,22 +1640,24 @@ function onPaint(){var st=$('onst');if(!st){st=document.createElement('style');s
  st.textContent=people.filter(function(q){return q.uid&&ONL[q.uid]}).map(function(q){return '.awi[data-on="'+q.id+'"],.awi[data-pf="'+q.id+'"]{border-radius:50%;box-shadow:0 0 0 2px var(--panel),0 0 0 4px #3ecf8e}b[data-pf="'+q.id+'"]::after{content:" ●";color:#3ecf8e}'}).join('');if(curView==='me')renderMe();onBar()}
 var SEENON={},syncOn=false,lastPoll=0,lastBeat=0,lastFull=Date.now(),busyS=false;
 function beat(k){if(k.indexOf('rx:on:')!==0)return false;var u=k.slice(6);if(ME&&u!==ME.uid){SEENON[u]=Date.now();if(!ONL[u]){ONL[u]=1;onPaint()}}return true}
+async function presPoll(){var r=await SDB.sb.from('presence').select('uid').gt('at',new Date(Date.now()-180000).toISOString());if(r.error)return;var n=Date.now(),ch=false;(r.data||[]).forEach(function(d){if(d.uid===ME.uid)return;SEENON[d.uid]=n;if(!ONL[d.uid]){ONL[d.uid]=1;ch=true}});if(ch)onPaint()}
 function outbox(){try{return JSON.parse(localStorage.getItem('sq_out_'+ME.uid))||{}}catch(e){return{}}}
 function saveOut(o){try{localStorage.setItem('sq_out_'+ME.uid,JSON.stringify(o))}catch(e){}}
 var put0=SDB.put;SDB.put=async function(k,v){this.err=null;try{await put0.call(this,k,v)}catch(e){this.bad=k;this.err=e}
  var er=this.err,o=outbox();if(k.indexOf('rx:on:')===0){this.bad=null;return}
  if(!er){if(k in o){delete o[k];saveOut(o)}return}
  if(!er.code){o[k]=v;saveOut(o);toast('📶 Pas de réseau : envoi réessayé automatiquement')}else toast('⚠️ Refusé par la base : '+er.message)};
-async function poll(){var sb=SDB.sb,from=new Date(Date.parse(SDB.since||0)-30000).toISOString();
- var r=await sb.from('docs').select('key,updated_at').gt('updated_at',from).order('updated_at').limit(200);if(r.error)return;
+async function poll(){for(var i=0;i<6;i++){var n=await poll1();if(n<200)break}}
+async function poll1(){var sb=SDB.sb,from=new Date(Date.parse(SDB.since||0)-30000).toISOString();
+ var r=await sb.from('docs').select('key,updated_at').gt('updated_at',from).order('updated_at').limit(200);if(r.error)return 0;
  var need=r.data.filter(function(d){return SDB.seen[d.key]!==d.updated_at});need.forEach(function(d){beat(d.key)});
  var keys=need.map(function(d){return d.key}).filter(function(k){return k.indexOf('rx:on:')!==0});
- if(keys.length){var g=await sb.from('docs').select('key,value,owner').in('key',keys);if(g.error)return;g.data.forEach(function(d){onRemote({key:d.key,v:d.value,o:d.owner})})}
- need.forEach(function(d){SDB.seen[d.key]=d.updated_at;if(d.updated_at>SDB.since)SDB.since=d.updated_at})}
+ if(keys.length){var g=await sb.from('docs').select('key,value,owner').in('key',keys);if(g.error)return 0;g.data.forEach(function(d){onRemote({key:d.key,v:d.value,o:d.owner})})}
+ need.forEach(function(d){SDB.seen[d.key]=d.updated_at;if(d.updated_at>SDB.since)SDB.since=d.updated_at});return r.data.length}
 async function resync(){var d=await DB.load();if(!SDB.ok)return;var has={},o=outbox();d.forEach(function(x){has[x.key]=1;if(!(x.key in o))onRemote(x)});
  Object.keys(CACHE).forEach(function(k){if(!has[k]&&!(k in o)&&!PEND[k]&&k.indexOf('msg:')!==0)onRemote({key:k,v:null})})}
 async function tick(force){if(!syncOn||busyS||document.hidden||!ME)return;busyS=true;var now=Date.now();
- try{if(now-lastBeat>60000){lastBeat=now;await SDB.put('rx:on:'+ME.uid,{at:now})}
+ try{if(now-lastBeat>60000){lastBeat=now;await SDB.sb.from('presence').upsert({uid:ME.uid,at:new Date().toISOString()});await presPoll()}
   Object.keys(SEENON).forEach(function(u){if(now-SEENON[u]>150000){delete SEENON[u];delete ONL[u];onPaint()}});
   if(force||now-lastPoll>(SDB.live?60000:15000)){lastPoll=now;var o=outbox(),ks=Object.keys(o);for(var i=0;i<ks.length;i++)await SDB.put(ks[i],o[ks[i]]);
    if(force&&now-lastFull>120000){lastFull=now;await resync()}else await poll()}
@@ -1679,7 +1712,7 @@ async function enter(u){ME=u;ADMIN=u.role==='admin'&&u.approved;if(!u.approved){
  if(_old){put(_old,Object.assign({},CACHE[_old].v,{uid:u.uid}));_own=true}
  if(!_own){var id=Date.now()*1000+Math.floor(Math.random()*1000),em=u.ident.indexOf('@')>0;
   put('person:'+id,{id:id,nom:u.nom,tag:'Membre',age:'',genre:'',tel:em?'':u.ident,email:em?u.ident:'',adr:'',sit:'',int:[],photo:'',sk:[],uid:u.uid})}
- rebuild();loadSeen();DB.on(onRemote);try{USERS=await DB.users()}catch(e){}rebuild();setInterval(function(){DB.restore().then(function(u2){if(u2&&(u2.role!==ME.role||u2.approved!==ME.approved))location.reload()}).catch(function(){});if(curView==='net')renderRail()},20000)
+ rebuild();loadSeen();DB.on(onRemote);try{USERS=await DB.users()}catch(e){}rebuild();var uTick=0;setInterval(function(){if(document.hidden)return;DB.restore().then(function(u2){if(u2&&(u2.role!==ME.role||u2.approved!==ME.approved))location.reload()}).catch(function(){});if(curView==='net')renderRail();if(++uTick%2===0)DB.users().then(function(l){if(JSON.stringify(l)!==JSON.stringify(USERS)){USERS=l;rebuild();try{refreshAll()}catch(e){}}}).catch(function(){})},60000)
  var v=ADMIN?'overview':'net';try{v=localStorage.getItem('squad_view_v1')||v}catch(e){}if(['net','rank','me','admin','overview','people','teams','projects','academy'].indexOf(v)<0||(!ADMIN&&(v==='projects'||v==='admin')))v='net';setView(v)}
 $('auth').addEventListener('click',async function(e){var b=e.target.closest('button');if(!b)return;
  if(b.dataset.am){amode=b.dataset.am;authUI();return}
