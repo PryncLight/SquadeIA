@@ -1027,7 +1027,7 @@ $('v_acad').addEventListener('click',function(e){var b=e.target.closest('button'
   if(ADMIN){put('mod:'+id,mv);if($('a_md').checked)put('acq:'+id+':'+by,{mid:id,pid:by,st:'valid',at:Date.now()});aAdd=false;rebuild();renderA();toast('« '+nm+' » ajouté : +'+mv.pts+' pts');return}
   mv.pending=true;aAdd=false;sendReq('mod:'+id,mv,'Module « '+nm+' » proposé (en attente du coordinateur)');return}
  if(b.dataset.at){var m2=mid('at');if(!m2||!who)return;var k='acq:'+m2.id+':'+who.id,me=myP();
-  if(ADMIN){if(m2.done[who.id])rem(k);else{writeDoc(k,{mid:m2.id,pid:who.id,st:'valid',at:Date.now()},who.nom.split(' ')[0]+' : +'+m2.pts+' pts en '+x.name+' enregistrés')}}
+  if(ADMIN){if(m2.done[who.id])delDoc(k,'Acquis retiré');else{writeDoc(k,{mid:m2.id,pid:who.id,st:'valid',at:Date.now()},who.nom.split(' ')[0]+' : +'+m2.pts+' pts en '+x.name+' enregistrés')}}
   else if(me&&me.id===who.id&&!m2.done[who.id]){if(m2.req[who.id])rem(k);else{sendReq(k,{mid:m2.id,pid:who.id,st:'requested',at:Date.now()},'Acquis')}}
   rebuild();renderA();return}
  if(b.dataset.ae&&ADMIN){var m3=mid('ae');if(!m3)return;askName('Barème de « '+m3.nom+' »','Points',function(v){var n=parseInt(v,10),o=CACHE['mod:'+m3.id];if(n>=1&&o){put('mod:'+m3.id,Object.assign({},o.v,{pts:Math.min(500,n)}));rebuild()}renderA()});$('m2i').value=m3.pts;$('m2i').select();return}
@@ -1129,7 +1129,7 @@ function pendHTML(){if(!ADMIN)return '';var a=[];Object.keys(acad.skills).forEac
  return '<h4>Demandes de validation ('+a.length+')</h4>'+(a.length?a.map(function(r){var k=r.m.id+':'+r.p.id;return '<div class="lg"><b>'+esc(r.p.nom)+'</b> · '+esc(r.m.nom)+' <small>('+esc(r.x.name)+' · +'+r.m.pts+')</small><div class="ca"><button class="btn sm" data-rv="'+k+'">Valider</button><button class="ghost sm" data-rr="'+k+'">Refuser</button></div></div>'}).join(''):'<div class="tag">Aucune demande.</div>')}
 document.addEventListener('click',function(e){var b=e.target.closest('[data-rv],[data-rr],[data-rq]');if(!b||!ME)return;
  if(b.dataset.rq){var me=myP();if(me){sendReq('acq:'+b.dataset.rq+':'+me.id,{mid:+b.dataset.rq,pid:me.id,st:'requested',at:Date.now()},'Acquis')}}
- else if(ADMIN){var a=(b.dataset.rv||b.dataset.rr).split(':'),k='acq:'+a[0]+':'+a[1];if(b.dataset.rv)put(k,{mid:+a[0],pid:+a[1],st:'valid',at:Date.now()});else rem(k)}
+ else if(ADMIN){var a=(b.dataset.rv||b.dataset.rr).split(':'),k='acq:'+a[0]+':'+a[1];var c0=CACHE[k];if(b.dataset.rv)writeDoc(k,Object.assign({},c0?c0.v:{},{mid:+a[0],pid:+a[1],st:'valid',at:Date.now()}),'Acquis validé',function(){if(c0)logDec(k,c0,'valid')});else delDoc(k,'Demande refusée',function(){if(c0)logDec(k,c0,'no')})}
  refreshAll()});
 function showProfile(pid){var p=pById(pid);if(!p)return;var priv=ADMIN||(ME&&p.uid===ME.uid),rk=gRank(pid),sk=(p.sk||[]).slice().sort(function(a,b){return b.l-a.l});
  showDr('<button class="x" id="cl" aria-label="Fermer">×</button><div class="hd"><div class="awi" style="width:96px;height:96px;margin:0 auto 10px">'+av(p)+'</div><h2>'+esc(p.nom)+bdg(p)+'</h2><div class="tag">'+esc(p.tag||'')+'</div><div class="tag">Rang #'+rk.r+' sur '+rk.n+' · '+rk.pts+' pts</div></div>'
@@ -1346,7 +1346,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-rv],
  if(b.dataset.at&&c&&c.v.st==='valid')return;if(!canVal(a[0],a[1])){e.stopPropagation();toast('Seul le référent de ce skill peut valider')}},true);
 var propSup=propBox;propBox=function(){propSup();var el=$('v_acad');if(!el||!ME||ADMIN)return;
  var h=Object.keys(CACHE).filter(function(k){var v=CACHE[k].v;return k.indexOf('acq:')===0&&v.st==='requested'&&canVal(v.mid,v.pid)}).map(function(k){var v=CACHE[k].v,p=pById(v.pid),m=CACHE['mod:'+v.mid].v;return '<div><span><b>'+esc(p?p.nom:'Membre')+'</b><small>'+esc(m.nom)+' · '+esc(m.skill)+'</small></span><button class="btn sm" data-vy="'+k+'">✅ Valider</button><button class="ghost sm" data-vn="'+k+'">✕</button></div>'}).join('');
- if(h)el.insertAdjacentHTML('afterbegin','<div class="prop"><b>Demandes à valider</b>'+h+'</div>')};
+ };
 $('v_acad').addEventListener('click',function(e){var b=e.target.closest('[data-vy],[data-vn]');if(!b)return;var k=b.dataset.vy||b.dataset.vn,c=CACHE[k];if(!c)return;
  if(b.dataset.vy)put(k,Object.assign({},c.v,{st:'valid',at:Date.now()}));else rem(k);rebuild();renderA()});
 function supList(){return Object.keys(CACHE).filter(function(k){return k.indexOf('sup:')===0&&CACHE[k].v.skills&&CACHE[k].v.skills.length})}
