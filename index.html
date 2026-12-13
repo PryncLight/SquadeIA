@@ -1364,7 +1364,7 @@ function supDlg(uid0){var o=document.createElement('div'),pick=uid0||'',cur=func
   if(b.dataset.p){pick=b.dataset.p;drawL();drawS();return}
   if(b.dataset.a==='x')return o.remove();
   if(b.dataset.a==='ok'){if(!pick){toast('Choisissez une personne');return}
-   var l=[].map.call(S.querySelectorAll('input:checked'),function(x){return x.value});if(l.length)put('sup:'+pick,{skills:l});else if(CACHE['sup:'+pick])rem('sup:'+pick);
+   var l=[].map.call(S.querySelectorAll('input:checked'),function(x){return x.value});var b0=(CACHE['sup:'+pick]&&CACHE['sup:'+pick].v.skills)||[];if(l.length)writeDoc('sup:'+pick,{skills:l},'Supérieur enregistré',function(){supN(pick,b0,l)});else if(CACHE['sup:'+pick])delDoc('sup:'+pick,'Titre de supérieur retiré',function(){supN(pick,b0,[])});
    o.remove();toast('Supérieurs mis à jour');renderAdm()}};
  document.body.appendChild(o)}
 $('v_adm').addEventListener('click',function(e){var b=e.target.closest('[data-sn],[data-sr],[data-sd]');if(!b||!ADMIN)return;var d=b.dataset;
@@ -1434,9 +1434,9 @@ function todoBox(){if(!ADMIN)return;var l=pendKeys(),nAcc=USERS.filter(function(
  $('v_adm').insertAdjacentHTML('afterbegin','<div class="prop" data-sec="todo"><b>⏳ À valider ('+(l.length+nAcc)+')</b>'+(nAcc?'<small>👥 '+nAcc+' compte(s) à approuver, dans la liste ci-dessous</small>':'')+(h||(nAcc?'':'<small>Rien à valider ✅</small>'))+'</div>')}
 $('v_adm').addEventListener('click',function(e){var b=e.target.closest('[data-qy],[data-qn]');if(!b||!ADMIN)return;var ok=!!b.dataset.qy,k=b.dataset.qy||b.dataset.qn,c=CACHE[k];if(!c)return;var v=c.v,t=k.split(':')[0];
  if(t==='skp'){if(ok)approveSk(k);else rem(k)}
- else if(t==='mod'){if(ok){var w=Object.assign({},v,{at:Date.now()});delete w.pending;put(k,w)}else rem(k)}
- else if(t==='acq'){if(ok)put(k,Object.assign({},v,{st:'valid',at:Date.now()}));else rem(k)}
- else{put(k,Object.assign({},v,{st:ok?'valid':'no'}));if(ok&&t==='app')joinProj(v)}
+ else if(t==='mod'){if(ok){var w=Object.assign({},v,{at:Date.now()});delete w.pending;writeDoc(k,w,'Module approuvé',function(){logDec(k,c,'valid')})}else delDoc(k,'Module refusé',function(){logDec(k,c,'no')})}
+ else if(t==='acq'){if(ok)writeDoc(k,Object.assign({},v,{st:'valid',at:Date.now()}),'Acquis validé',function(){logDec(k,c,'valid')});else delDoc(k,'Demande refusée',function(){logDec(k,c,'no')})}
+ else{writeDoc(k,Object.assign({},v,{st:ok?'valid':'no'}),ok?'Accepté':'Refusé',function(){logDec(k,c,ok?'valid':'no');if(ok&&t==='app')joinProj(v)})}
  rebuild();renderAdm()});
 function joinProj(v){var pj=projects.filter(function(x){return x.id===v.ann})[0],a=CACHE['ann:'+v.ann];
  if(pj){if(pj.pers.indexOf(v.pid)<0)pj.pers.push(v.pid);saveP()}else if(a){var l=(a.v.pers||[]).filter(function(i){return i!==v.pid});l.push(v.pid);put('ann:'+v.ann,Object.assign({},a.v,{pers:l}))}}
@@ -1503,12 +1503,12 @@ async function sendReq(k,v,label){if(!ME)return;
  if(net){put(k,v);stat('📡 Réseau instable : votre demande est gardée et sera renvoyée toute seule.',1)}
  else{if(old)CACHE[k]=old;else delete CACHE[k];rebuild();renderA();if(curView==='me')renderMe();stat('❌ Demande refusée par le serveur : '+(e.message||'erreur')+(e.code?' [code '+e.code+']':''),1)}}
 async function writeDoc(k,v,label,cb){if(!ME)return;
- if(!SDB||!SDB.sb){put(k,v);stat('✅ '+label,0);rebuild();renderA();if(cb)cb();return}
+ if(!SDB||!SDB.sb){CACHE[k]={v:v,o:ME.uid};snapJ[k]=sj(v);DB.put(k,v);stat('✅ '+label,0);rebuild();renderA();if(cb)cb();return}
  var old=CACHE[k];CACHE[k]={v:v,o:ME.uid};snapJ[k]=sj(v);rebuild();renderA();
  var e=null;try{var r=await SDB.sb.from('docs').insert({key:k,value:v,owner:ME.uid});e=r.error;
   if(e&&e.code==='23505'){var u=await SDB.sb.from('docs').update({value:v}).eq('key',k);e=u.error}}catch(x){e=x}
  if(!e){stat('✅ '+label,0);if(cb)cb();return}
- if(old)CACHE[k]=old;else delete CACHE[k];rebuild();renderA();
+ if(old)CACHE[k]=old;else delete CACHE[k];rebuild();renderA();try{renderAdm()}catch(x){}
  stat('❌ Refusé par le serveur : '+(e.message||'erreur')+(e.code?' ['+e.code+']':''),1)}
 function decPut(k,v){if(typeof SDB!=='undefined'&&SDB&&SDB.sb)SDB.nk=k;DB.put(k,v)}
 function ntfSend(uid,x){if(!uid||!ME||uid===ME.uid)return;decPut('dec:'+uid+':'+Date.now()+Math.floor(Math.random()*999),Object.assign({st:'valid',at:Date.now(),n:1,rf:1,l:x.m||x.t},x))}
@@ -1530,7 +1530,7 @@ var rM_s=renderMe;renderMe=function(){rM_s();var sk=ME&&!ADMIN?mySupSkills():[];
 document.addEventListener('click',function(e){var b=e.target.closest('[data-sqy],[data-sqn]');if(!b||ADMIN)return;var ok=!!b.dataset.sqy,k=b.dataset.sqy||b.dataset.sqn,c=CACHE[k];if(!c||k.indexOf('acq:')!==0)return;var v=c.v;
  if(!canVal(v.mid,v.pid)){toast('Vous ne pouvez pas valider cette demande');return}
  if(ok)writeDoc(k,Object.assign({},v,{st:'valid',at:Date.now()}),'Acquis validé',function(){logDec(k,c,'valid')});else{rem(k);rebuild();renderA()}});
-function roleRefresh(){DB.restore().then(function(u2){if(u2&&(u2.role!==ME.role||u2.approved!==ME.approved)){location.reload();return}rebuild();if(curView==='acad')renderA();if(curView==='me')renderMe()}).catch(function(){})}
+async function roleRefresh(){try{await poll()}catch(e){}DB.restore().then(function(u2){if(u2&&(u2.role!==ME.role||u2.approved!==ME.approved)){location.reload();return}rebuild();if(curView==='acad')renderA();if(curView==='me')renderMe()}).catch(function(){})}
 var sqSig='';setInterval(function(){if(!ME||!ME.approved)return;
  Object.keys(CACHE).filter(function(k){return k.indexOf('dec:'+ME.uid+':')===0&&CACHE[k].v.rf&&CACHE[k].v.at>RF0-120000&&!NK['rf'+k]}).forEach(function(k){NK['rf'+k]=1;roleRefresh()});
  var l=supQ(),t=document.querySelector('#tabs [data-v="acad"]');
@@ -1640,6 +1640,14 @@ function onPaint(){var st=$('onst');if(!st){st=document.createElement('style');s
  st.textContent=people.filter(function(q){return q.uid&&ONL[q.uid]}).map(function(q){return '.awi[data-on="'+q.id+'"],.awi[data-pf="'+q.id+'"]{border-radius:50%;box-shadow:0 0 0 2px var(--panel),0 0 0 4px #3ecf8e}b[data-pf="'+q.id+'"]::after{content:" ●";color:#3ecf8e}'}).join('');if(curView==='me')renderMe();onBar()}
 var SEENON={},syncOn=false,lastPoll=0,lastBeat=0,lastFull=Date.now(),busyS=false;
 function beat(k){if(k.indexOf('rx:on:')!==0)return false;var u=k.slice(6);if(ME&&u!==ME.uid){SEENON[u]=Date.now();if(!ONL[u]){ONL[u]=1;onPaint()}}return true}
+async function delDoc(k,label,cb){var old=CACHE[k];if(!old)return;delete CACHE[k];delete snapJ[k];rebuild();renderA();
+ if(!SDB||!SDB.sb){DB.del(k);stat('✅ '+label,0);if(cb)cb();return}
+ var e=null,n=0;try{var r=await SDB.sb.from('docs').delete().eq('key',k).select('key');e=r.error;n=(r.data||[]).length}catch(x){e=x}
+ if(!e&&n){stat('✅ '+label,0);if(cb)cb();return}
+ CACHE[k]=old;snapJ[k]=sj(old.v);rebuild();renderA();try{renderAdm()}catch(x){}
+ stat('❌ Refusé par le serveur : '+(e?e.message:'aucune ligne supprimée (droits insuffisants)'),1)}
+async function sqlCheck(){if(!ADMIN||!SDB||!SDB.sb)return;var r=await SDB.sb.rpc('ark_sql_version');if(r.error||+r.data<6)stat('⚠️ Le script SQL n’est pas à jour dans Supabase : relancez squad-setup.sql (SQL Editor → Run)',1)}
+setTimeout(function(){if(ME&&ME.approved)sqlCheck().catch(function(){})},6000);
 async function presPoll(){var r=await SDB.sb.from('presence').select('uid').gt('at',new Date(Date.now()-180000).toISOString());if(r.error)return;var n=Date.now(),ch=false;(r.data||[]).forEach(function(d){if(d.uid===ME.uid)return;SEENON[d.uid]=n;if(!ONL[d.uid]){ONL[d.uid]=1;ch=true}});if(ch)onPaint()}
 function outbox(){try{return JSON.parse(localStorage.getItem('sq_out_'+ME.uid))||{}}catch(e){return{}}}
 function saveOut(o){try{localStorage.setItem('sq_out_'+ME.uid,JSON.stringify(o))}catch(e){}}
