@@ -1092,7 +1092,7 @@ var DEAD={on:function(){},restore:async function(){return null},signOut:async fu
 DB=/[?&]demo=1/.test(location.search)?LDB:DEAD;
 function isAdm(p){return !!p&&!!p.uid&&USERS.some(function(u){return u.uid===p.uid&&u.role==='admin'&&u.approved})}
 function bdg(p){return isAdm(p)?'<span class="adb">COORDINATEUR</span>':(p&&p.uid?supBadge(p.uid):'')}
-function canEdit(p){return !!ME&&(ADMIN||p.uid===ME.uid)}
+function canEdit(p){return !!ME&&(p.uid===ME.uid||(ADMIN&&!p.uid))}
 function myP(){return ME?people.filter(function(p){return p.uid===ME.uid})[0]:null}
 function put(k,v){CACHE[k]={v:v,o:ME.uid};snapJ[k]=sj(v);DB.put(k,v)}
 function rem(k){delete CACHE[k];delete snapJ[k];DB.del(k)}
@@ -1646,7 +1646,7 @@ async function delDoc(k,label,cb){var old=CACHE[k];if(!old)return;delete CACHE[k
  if(!e&&n){stat('✅ '+label,0);if(cb)cb();return}
  CACHE[k]=old;snapJ[k]=sj(old.v);rebuild();renderA();try{renderAdm()}catch(x){}
  stat('❌ Refusé par le serveur : '+(e?e.message:'aucune ligne supprimée (droits insuffisants)'),1)}
-async function sqlCheck(){if(!ADMIN||!SDB||!SDB.sb)return;var r=await SDB.sb.rpc('ark_sql_version');if(r.error||+r.data<7)stat('⚠️ Le script SQL n’est pas à jour dans Supabase : relancez squad-setup.sql (SQL Editor → Run)',1)}
+async function sqlCheck(){if(!ADMIN||!SDB||!SDB.sb)return;var r=await SDB.sb.rpc('ark_sql_version');if(r.error||+r.data<8)stat('⚠️ Le script SQL n’est pas à jour dans Supabase : relancez squad-setup.sql (SQL Editor → Run)',1)}
 setTimeout(function(){if(ME&&ME.approved)sqlCheck().catch(function(){})},6000);
 async function presPoll(){var r=await SDB.sb.from('presence').select('uid').gt('at',new Date(Date.now()-180000).toISOString());if(r.error)return;var n=Date.now(),ch=false;(r.data||[]).forEach(function(d){if(d.uid===ME.uid)return;SEENON[d.uid]=n;if(!ONL[d.uid]){ONL[d.uid]=1;ch=true}});if(ch)onPaint()}
 function outbox(){try{return JSON.parse(localStorage.getItem('sq_out_'+ME.uid))||{}}catch(e){return{}}}
