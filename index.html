@@ -1646,7 +1646,7 @@ async function delDoc(k,label,cb){var old=CACHE[k];if(!old)return;delete CACHE[k
  if(!e&&n){stat('✅ '+label,0);if(cb)cb();return}
  CACHE[k]=old;snapJ[k]=sj(old.v);rebuild();renderA();try{renderAdm()}catch(x){}
  stat('❌ Refusé par le serveur : '+(e?e.message:'aucune ligne supprimée (droits insuffisants)'),1)}
-async function sqlCheck(){if(!ADMIN||!SDB||!SDB.sb)return;var r=await SDB.sb.rpc('ark_sql_version');if(r.error||+r.data<6)stat('⚠️ Le script SQL n’est pas à jour dans Supabase : relancez squad-setup.sql (SQL Editor → Run)',1)}
+async function sqlCheck(){if(!ADMIN||!SDB||!SDB.sb)return;var r=await SDB.sb.rpc('ark_sql_version');if(r.error||+r.data<7)stat('⚠️ Le script SQL n’est pas à jour dans Supabase : relancez squad-setup.sql (SQL Editor → Run)',1)}
 setTimeout(function(){if(ME&&ME.approved)sqlCheck().catch(function(){})},6000);
 async function presPoll(){var r=await SDB.sb.from('presence').select('uid').gt('at',new Date(Date.now()-180000).toISOString());if(r.error)return;var n=Date.now(),ch=false;(r.data||[]).forEach(function(d){if(d.uid===ME.uid)return;SEENON[d.uid]=n;if(!ONL[d.uid]){ONL[d.uid]=1;ch=true}});if(ch)onPaint()}
 function outbox(){try{return JSON.parse(localStorage.getItem('sq_out_'+ME.uid))||{}}catch(e){return{}}}
@@ -1654,7 +1654,7 @@ function saveOut(o){try{localStorage.setItem('sq_out_'+ME.uid,JSON.stringify(o))
 var put0=SDB.put;SDB.put=async function(k,v){this.err=null;try{await put0.call(this,k,v)}catch(e){this.bad=k;this.err=e}
  var er=this.err,o=outbox();if(k.indexOf('rx:on:')===0){this.bad=null;return}
  if(!er){if(k in o){delete o[k];saveOut(o)}return}
- if(!er.code){o[k]=v;saveOut(o);toast('📶 Pas de réseau : envoi réessayé automatiquement')}else toast('⚠️ Refusé par la base : '+er.message)};
+ if(!er.code){o[k]=v;saveOut(o);toast('📶 Pas de réseau : envoi réessayé automatiquement')}else{var fm=er.code==='23505'?'cette fiche appartient à un autre compte (droits manquants)':er.message;stat('❌ Non enregistré ('+k.split(':')[0]+') : '+fm+(er.code?' ['+er.code+']':''),1)}};
 async function poll(){for(var i=0;i<6;i++){var n=await poll1();if(n<200)break}}
 async function poll1(){var sb=SDB.sb,from=new Date(Date.parse(SDB.since||0)-30000).toISOString();
  var r=await sb.from('docs').select('key,updated_at').gt('updated_at',from).order('updated_at').limit(200);if(r.error)return 0;
