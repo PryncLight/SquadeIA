@@ -438,7 +438,7 @@ var seed=[
 {id:5,nom:'Nirina Solo',tag:'Chef de projet',age:35,genre:'Homme',tel:'+261 34 00 000 05',email:'nirina@exemple.mg',adr:'Toamasina',sit:'Marié(e)',int:['Lecture','Voyage'],sk:[{n:'Gestion de projet',l:70},{n:'Communication',l:52}]},
 {id:6,nom:'Lalaina Voahangy',tag:'Graphiste',age:29,genre:'Femme',tel:'',email:'lalaina@exemple.mg',adr:'Antananarivo',sit:'Divorcé(e)',int:['Dessin','Cinéma'],sk:[{n:'Graphisme',l:66},{n:'Communication',l:30}]}
 ];
-var people=load(),cur=null,editId=null,photo='',tmp=[],catalog=loadCat();
+var people=load(),dupOf={},cur=null,editId=null,photo='',tmp=[],catalog=loadCat();
 var CK='squad_catalog_v1';
 function norm(s){return String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s+/g,' ').trim()}
 function loadCat(){var c=[];try{var s=JSON.parse(localStorage.getItem(CK)||'[]');if(Array.isArray(s))c=s}catch(e){}
@@ -480,7 +480,7 @@ function loadT(){try{var s=localStorage.getItem(TK);if(s){var o=JSON.parse(s);if
 var TS=loadT(),teams=TS.teams,selT=TS.sel,pickPo=null,m2cb=null;
 function saveT(){try{localStorage.setItem(TK,JSON.stringify({teams:teams,sel:selT}))}catch(e){}}
 function curT(){return teams.filter(function(x){return x.id===selT})[0]||teams[0]||null}
-function pById(id){return people.filter(function(p){return p.id===id})[0]}
+function pById(id){id=dupOf[id]||id;return people.filter(function(p){return p.id===id})[0]}
 function assigned(t){var a=[];t.postes.forEach(function(po){po.pers.forEach(function(id){if(pById(id)&&a.indexOf(id)<0)a.push(id)})});return a}
 var GAP=16,CW=190,CH=226,panelPo=null,fromPanel=false,drag=null;
 function cvCols(){var W=$('v_teams').clientWidth||Math.max(320,window.innerWidth-32);return Math.max(1,Math.floor((W+GAP)/(CW+GAP)))}
@@ -1098,7 +1098,7 @@ function put(k,v){CACHE[k]={v:v,o:ME.uid};snapJ[k]=sj(v);DB.put(k,v)}
 function rem(k){delete CACHE[k];delete snapJ[k];DB.del(k)}
 function pj(p){var c=JSON.parse(JSON.stringify(p));c.sk=(c.sk||[]).filter(function(z){return !z.a});return c}
 function pushDoc(k,v){if(!ME||!ME.approved)return;if(snapJ[k]===sj(v))return;put(k,JSON.parse(JSON.stringify(v)))}
-function pushPeople(){if(!ME||!ME.approved)return;var seen={};people.forEach(function(p){seen['person:'+p.id]=1;if(canEdit(p))pushDoc('person:'+p.id,pj(p))});
+function pushPeople(){if(!ME||!ME.approved)return;var seen={};Object.keys(dupOf).forEach(function(i){seen['person:'+i]=1});people.forEach(function(p){seen['person:'+p.id]=1;if(canEdit(p))pushDoc('person:'+p.id,pj(p))});
  if(ADMIN)Object.keys(CACHE).forEach(function(k){if(k.indexOf('person:')===0&&!seen[k])rem(k)})}
 (function(){var o1=store,o2=saveT,o3=saveP,o4=storeCat,o5=saveComps;
  store=function(){o1();pushPeople()};saveT=function(){o2();if(ADMIN)pushDoc('teams',teams)};saveP=function(){o3();if(ADMIN)pushDoc('projects',projects)};
@@ -1107,12 +1107,16 @@ function pushPeople(){if(!ME||!ME.approved)return;var seen={};people.forEach(fun
 function clone(v){return JSON.parse(JSON.stringify(v))}
 function rebuild(){var P=[],T=null,PR=null,CT=null,CP=null,mods=[],acq=[];
  Object.keys(CACHE).forEach(function(k){var v=CACHE[k].v;if(k.indexOf('person:')===0)P.push(clone(v));else if(k==='teams')T=v;else if(k==='projects')PR=v;else if(k==='catalog')CT=v;else if(k==='comps')CP=v;else if(k.indexOf('mod:')===0){if(!v.pending)mods.push(v)}else if(k.indexOf('acq:')===0)acq.push(v)});
- people=P.sort(function(a,b){return a.id-b.id});teams=T?clone(T):[];projects=PR?clone(PR):[];catalog=CT?clone(CT):[];comps=CP?clone(CP):[];
+ P.sort(function(a,b){return a.id-b.id});dupOf={};var by={};P.forEach(function(p){if(p.uid)(by[p.uid]=by[p.uid]||[]).push(p)});
+ Object.keys(by).forEach(function(u){var l=by[u];if(l.length<2)return;var c=l.filter(function(p){return p.photo})[0]||l[0];l.forEach(function(p){if(p===c)return;dupOf[p.id]=c.id;
+  Object.keys(p).forEach(function(f){if(f==='id'||f==='uid'||f==='sk')return;var e=c[f];if(e===undefined||e===null||e===''||(Array.isArray(e)&&!e.length))c[f]=p[f]});
+  (p.sk||[]).forEach(function(z){var m=(c.sk=c.sk||[]).filter(function(y){return norm(y.n)===norm(z.n)})[0];if(!m)c.sk.push(z);else if(z.l>m.l)m.l=z.l})})});
+ people=P.filter(function(p){return !dupOf[p.id]});teams=T?clone(T):[];projects=PR?clone(PR):[];catalog=CT?clone(CT):[];comps=CP?clone(CP):[];
  if(!teams.some(function(t){return t.id===selT}))selT=teams[0]?teams[0].id:null;if(!projects.some(function(p){return p.id===selP}))selP=projects[0]?projects[0].id:null;
  acad={skills:{},log:[]};mods.sort(function(a,b){return a.at-b.at}).forEach(function(m){aGet(m.skill,true).modules.push({id:m.id,nom:m.nom,pts:m.pts,by:m.by,at:m.at,done:{},req:{}})});
  var L=[],nm=function(id){var p=pById(id);return p?p.nom:'Quelqu’un'};
  mods.forEach(function(m){L.push({at:m.at,t:nm(m.by)+' a ajouté « '+m.nom+' » à '+m.skill+' (+'+m.pts+' pts)'})});
- acq.forEach(function(a){var f=findMod(a.mid);if(!f)return;if(a.st==='valid'){f.m.done[a.pid]=a.at;L.push({at:a.at,t:nm(a.pid)+' a validé « '+f.m.nom+' » (+'+f.m.pts+' pts en '+f.x.name+')'})}else{f.m.req[a.pid]=a.at;L.push({at:a.at,t:nm(a.pid)+' demande la validation de « '+f.m.nom+' »'})}});
+ acq.forEach(function(a){var f=findMod(a.mid);if(!f)return;if(a.st==='valid'){f.m.done[dupOf[a.pid]||a.pid]=a.at;L.push({at:a.at,t:nm(a.pid)+' a validé « '+f.m.nom+' » (+'+f.m.pts+' pts en '+f.x.name+')'})}else{f.m.req[dupOf[a.pid]||a.pid]=a.at;L.push({at:a.at,t:nm(a.pid)+' demande la validation de « '+f.m.nom+' »'})}});
  acad.log=L.sort(function(a,b){return b.at-a.at}).slice(0,60);aApply();
  Object.keys(CACHE).forEach(function(k){snapJ[k]=sj(CACHE[k].v)});try{render()}catch(e){}}
 function aApply(){Object.keys(acad.skills).forEach(function(k){var x=acad.skills[k];people.forEach(function(p){var e=Math.min(999,aEarn(x,p.id)),en=(p.sk=p.sk||[]).filter(function(z){return norm(z.n)===k})[0];if(e>0){if(!en)p.sk.push({n:x.name,l:e,a:1});else en.l=e}})})}
@@ -1579,7 +1583,7 @@ $('v_adm').addEventListener('click',function(e){if(e.target.id==='imp_c'){if(nav
  var u=USERS.filter(function(x){return x.uid===uid})[0],ch={link:{},ok:{approved:true},promote:{role:'admin',approved:true},demote:{role:'member'},susp:{approved:false}}[act];if(!u||!ch)return;
  if(act==='promote'&&!confirm('Nommer '+u.nom+' administrateur ? Cette personne aura tous les pouvoirs, sauf supprimer des comptes.'))return;if(act==='susp'&&!confirm('Suspendre '+u.nom+' ? Il/elle n’aura plus accès au réseau.'))return;
  var sl=document.querySelector('select[data-lk="'+uid+'"]'),pid=sl?+sl.value:0;
- if(act==='link'){if(pid)linkPerson(uid,pid).then(function(){rebuild();renderAdm();toast('Fiche liée à ce compte')});return}
+ if(act==='link'){if(pid)linkPerson(uid,pid).then(function(){rebuild();renderAdm();stat('✅ Fiche liée à ce compte',0)}).catch(function(e){CACHE['person:'+pid]&&(CACHE['person:'+pid].v.uid=undefined);rebuild();renderAdm();stat('❌ Liaison refusée : '+(e&&e.message||'erreur'),1)});return}
  var lk=(act==='ok'&&pid)?linkPerson(uid,pid):Promise.resolve();
  lk.then(function(){return DB.setUser(uid,ch)}).then(function(){Object.assign(u,ch);ntfRole(act,uid);rebuild();renderAdm();toast(act==='ok'&&pid?'Compte approuvé et relié à sa fiche':'Compte mis à jour')})});
 var rSk='';
@@ -1646,7 +1650,7 @@ async function delDoc(k,label,cb){var old=CACHE[k];if(!old)return;delete CACHE[k
  if(!e&&n){stat('✅ '+label,0);if(cb)cb();return}
  CACHE[k]=old;snapJ[k]=sj(old.v);rebuild();renderA();try{renderAdm()}catch(x){}
  stat('❌ Refusé par le serveur : '+(e?e.message:'aucune ligne supprimée (droits insuffisants)'),1)}
-async function sqlCheck(){if(!ADMIN||!SDB||!SDB.sb)return;var r=await SDB.sb.rpc('ark_sql_version');if(r.error||+r.data<8)stat('⚠️ Le script SQL n’est pas à jour dans Supabase : relancez squad-setup.sql (SQL Editor → Run)',1)}
+async function sqlCheck(){if(!ADMIN||!SDB||!SDB.sb)return;var r=await SDB.sb.rpc('ark_sql_version');if(r.error||+r.data<9)stat('⚠️ Le script SQL n’est pas à jour dans Supabase : relancez squad-setup.sql (SQL Editor → Run)',1)}
 setTimeout(function(){if(ME&&ME.approved)sqlCheck().catch(function(){})},6000);
 async function presPoll(){var r=await SDB.sb.from('presence').select('uid').gt('at',new Date(Date.now()-180000).toISOString());if(r.error)return;var n=Date.now(),ch=false;(r.data||[]).forEach(function(d){if(d.uid===ME.uid)return;SEENON[d.uid]=n;if(!ONL[d.uid]){ONL[d.uid]=1;ch=true}});if(ch)onPaint()}
 function outbox(){try{return JSON.parse(localStorage.getItem('sq_out_'+ME.uid))||{}}catch(e){return{}}}
@@ -1718,6 +1722,7 @@ async function enter(u){ME=u;ADMIN=u.role==='admin'&&u.approved;if(!u.approved){
  if(ADMIN&&!Object.keys(CACHE).some(function(k){return k.indexOf('chan:')===0})){put('chan:1',{id:1,nom:'général',ord:1});put('chan:2',{id:2,nom:'annonces',ord:2})}
  var _own=Object.keys(CACHE).some(function(k){return k.indexOf('person:')===0&&CACHE[k].v.uid===u.uid}),_old=!_own&&ADMIN?Object.keys(CACHE).filter(function(k){return k.indexOf('person:')===0&&!CACHE[k].v.uid&&norm(CACHE[k].v.nom)===norm(u.nom)})[0]:null;
  if(_old){put(_old,Object.assign({},CACHE[_old].v,{uid:u.uid}));_own=true}
+ if(!_own&&SDB&&SDB.sb){try{var rr=await SDB.sb.from('docs').select('key,value,owner').like('key','person:%').eq('value->>uid',u.uid).limit(1);if(rr.data&&rr.data[0]){onRemote({key:rr.data[0].key,v:rr.data[0].value,o:rr.data[0].owner});_own=true}}catch(e){}}
  if(!_own){var id=Date.now()*1000+Math.floor(Math.random()*1000),em=u.ident.indexOf('@')>0;
   put('person:'+id,{id:id,nom:u.nom,tag:'Membre',age:'',genre:'',tel:em?'':u.ident,email:em?u.ident:'',adr:'',sit:'',int:[],photo:'',sk:[],uid:u.uid})}
  rebuild();loadSeen();DB.on(onRemote);try{USERS=await DB.users()}catch(e){}rebuild();var uTick=0;setInterval(function(){if(document.hidden)return;DB.restore().then(function(u2){if(u2&&(u2.role!==ME.role||u2.approved!==ME.approved))location.reload()}).catch(function(){});if(curView==='net')renderRail();if(++uTick%2===0)DB.users().then(function(l){if(JSON.stringify(l)!==JSON.stringify(USERS)){USERS=l;rebuild();try{refreshAll()}catch(e){}}}).catch(function(){})},60000)
