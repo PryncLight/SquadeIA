@@ -1098,7 +1098,13 @@ function put(k,v){CACHE[k]={v:v,o:ME.uid};snapJ[k]=sj(v);DB.put(k,v)}
 function rem(k){delete CACHE[k];delete snapJ[k];DB.del(k)}
 function pj(p){var c=JSON.parse(JSON.stringify(p));c.sk=(c.sk||[]).filter(function(z){return !z.a});return c}
 function pushDoc(k,v){if(!ME||!ME.approved)return;if(snapJ[k]===sj(v))return;put(k,JSON.parse(JSON.stringify(v)))}
-function pushPeople(){if(!ME||!ME.approved)return;var seen={};Object.keys(dupOf).forEach(function(i){seen['person:'+i]=1});people.forEach(function(p){seen['person:'+p.id]=1;if(canEdit(p))pushDoc('person:'+p.id,pj(p))});
+function sjn(v){var c=JSON.parse(JSON.stringify(v));delete c.ut;return sj(c)}
+async function verifyPerson(k){if(!SDB||!SDB.sb||!CACHE[k])return;var r=await SDB.sb.from('docs').select('value').eq('key',k).limit(1);
+ if(r.error||!r.data||!r.data[0]){stat('❌ Fiche introuvable sur le serveur ('+k+')',1);return}
+ var sv=r.data[0].value||{},lv=CACHE[k].v;if((sv.photo||'')!==(lv.photo||'')||sv.nom!==lv.nom)stat('❌ Votre modification n’est pas enregistrée sur le serveur (fiche '+k.slice(7)+')',1);else stat('✅ Fiche enregistrée sur le serveur',0)}
+function pushPerson(p){var k='person:'+p.id,v=pj(p),o=CACHE[k];if(o&&sjn(o.v)===sjn(v))return;var ch=!o||o.v.photo!==v.photo||o.v.nom!==v.nom;v.ut=Date.now();pushDoc(k,v);
+ if(ch&&SDB&&SDB.sb)setTimeout(function(){verifyPerson(k).catch(function(){})},2500)}
+function pushPeople(){if(!ME||!ME.approved)return;var seen={};Object.keys(dupOf).forEach(function(i){seen['person:'+i]=1});people.forEach(function(p){seen['person:'+p.id]=1;if(canEdit(p))pushPerson(p)});
  if(ADMIN)Object.keys(CACHE).forEach(function(k){if(k.indexOf('person:')===0&&!seen[k])rem(k)})}
 (function(){var o1=store,o2=saveT,o3=saveP,o4=storeCat,o5=saveComps;
  store=function(){o1();pushPeople()};saveT=function(){o2();if(ADMIN)pushDoc('teams',teams)};saveP=function(){o3();if(ADMIN)pushDoc('projects',projects)};
@@ -1108,7 +1114,7 @@ function clone(v){return JSON.parse(JSON.stringify(v))}
 function rebuild(){var P=[],T=null,PR=null,CT=null,CP=null,mods=[],acq=[];
  Object.keys(CACHE).forEach(function(k){var v=CACHE[k].v;if(k.indexOf('person:')===0)P.push(clone(v));else if(k==='teams')T=v;else if(k==='projects')PR=v;else if(k==='catalog')CT=v;else if(k==='comps')CP=v;else if(k.indexOf('mod:')===0){if(!v.pending)mods.push(v)}else if(k.indexOf('acq:')===0)acq.push(v)});
  P.sort(function(a,b){return a.id-b.id});dupOf={};var by={};P.forEach(function(p){if(p.uid)(by[p.uid]=by[p.uid]||[]).push(p)});
- Object.keys(by).forEach(function(u){var l=by[u];if(l.length<2)return;var c=l.filter(function(p){return p.photo})[0]||l[0];l.forEach(function(p){if(p===c)return;dupOf[p.id]=c.id;
+ Object.keys(by).forEach(function(u){var l=by[u];if(l.length<2)return;var c=l.slice().sort(function(a,b){return (b.ut||0)-(a.ut||0)||((b.photo?1:0)-(a.photo?1:0))||a.id-b.id})[0];l.forEach(function(p){if(p===c)return;dupOf[p.id]=c.id;
   Object.keys(p).forEach(function(f){if(f==='id'||f==='uid'||f==='sk')return;var e=c[f];if(e===undefined||e===null||e===''||(Array.isArray(e)&&!e.length))c[f]=p[f]});
   (p.sk||[]).forEach(function(z){var m=(c.sk=c.sk||[]).filter(function(y){return norm(y.n)===norm(z.n)})[0];if(!m)c.sk.push(z);else if(z.l>m.l)m.l=z.l})})});
  people=P.filter(function(p){return !dupOf[p.id]});teams=T?clone(T):[];projects=PR?clone(PR):[];catalog=CT?clone(CT):[];comps=CP?clone(CP):[];
@@ -1510,7 +1516,7 @@ async function writeDoc(k,v,label,cb){if(!ME)return;
  if(!SDB||!SDB.sb){CACHE[k]={v:v,o:ME.uid};snapJ[k]=sj(v);DB.put(k,v);stat('✅ '+label,0);rebuild();renderA();if(cb)cb();return}
  var old=CACHE[k];CACHE[k]={v:v,o:ME.uid};snapJ[k]=sj(v);rebuild();renderA();
  var e=null;try{var r=await SDB.sb.from('docs').insert({key:k,value:v,owner:ME.uid});e=r.error;
-  if(e&&e.code==='23505'){var u=await SDB.sb.from('docs').update({value:v}).eq('key',k);e=u.error}}catch(x){e=x}
+  if(e&&e.code==='23505'){var u=await SDB.sb.from('docs').update({value:v}).eq('key',k).select('key');e=u.error||((u.data||[]).length?null:{message:'aucune ligne modifiée (droits insuffisants)'})}}catch(x){e=x}
  if(!e){stat('✅ '+label,0);if(cb)cb();return}
  if(old)CACHE[k]=old;else delete CACHE[k];rebuild();renderA();try{renderAdm()}catch(x){}
  stat('❌ Refusé par le serveur : '+(e.message||'erreur')+(e.code?' ['+e.code+']':''),1)}
