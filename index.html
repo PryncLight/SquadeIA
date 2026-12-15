@@ -747,7 +747,7 @@ function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){retur
 function ini(n){return n.trim().split(/\s+/).slice(0,2).map(function(w){return w[0]||''}).join('').toUpperCase()}
 function hue(n){var h=0;for(var i=0;i<n.length;i++)h=(h*31+n.charCodeAt(i))%360;return h}
 function av(p,cls){var st='background:linear-gradient(135deg,hsl('+hue(p.nom)+',55%,38%),hsl('+((hue(p.nom)+40)%360)+',60%,25%))';
-return '<div class="av" style="'+st+'">'+(p.photo?'<img alt="" src="'+esc(p.photo)+'">':esc(ini(p.nom)))+'</div>'}
+return '<div class="av" data-ph="'+p.id+'" style="'+st+'">'+(p.photo?'<img alt="" src="'+esc(p.photo)+'">':esc(ini(p.nom)))+'</div>'}
 function best(p){return (p.sk||[]).slice().sort(function(a,b){return b.l-a.l})[0]}
 function render(){
  var q=$('q').value.trim().toLowerCase();
@@ -1096,13 +1096,16 @@ function canEdit(p){return !!ME&&(p.uid===ME.uid||(ADMIN&&!p.uid))}
 function myP(){return ME?people.filter(function(p){return p.uid===ME.uid})[0]:null}
 function put(k,v){CACHE[k]={v:v,o:ME.uid};snapJ[k]=sj(v);DB.put(k,v)}
 function rem(k){delete CACHE[k];delete snapJ[k];DB.del(k)}
-function pj(p){var c=JSON.parse(JSON.stringify(p));c.sk=(c.sk||[]).filter(function(z){return !z.a});return c}
+function pj(p){var c=JSON.parse(JSON.stringify(p));c.sk=(c.sk||[]).filter(function(z){return !z.a});if(c.pv&&PHC[c.id]&&c.photo===PHC[c.id].d)c.photo='';return c}
 function pushDoc(k,v){if(!ME||!ME.approved)return;if(snapJ[k]===sj(v))return;put(k,JSON.parse(JSON.stringify(v)))}
 function sjn(v){var c=JSON.parse(JSON.stringify(v));delete c.ut;return sj(c)}
 async function verifyPerson(k){if(!SDB||!SDB.sb||!CACHE[k])return;var r=await SDB.sb.from('docs').select('value').eq('key',k).limit(1);
  if(r.error||!r.data||!r.data[0]){stat('❌ Fiche introuvable sur le serveur ('+k+')',1);return}
- var sv=r.data[0].value||{},lv=CACHE[k].v;if((sv.photo||'')!==(lv.photo||'')||sv.nom!==lv.nom)stat('❌ Votre modification n’est pas enregistrée sur le serveur (fiche '+k.slice(7)+')',1);else stat('✅ Fiche enregistrée sur le serveur',0)}
-function pushPerson(p){var k='person:'+p.id,v=pj(p),o=CACHE[k];if(o&&sjn(o.v)===sjn(v))return;var ch=!o||o.v.photo!==v.photo||o.v.nom!==v.nom;v.ut=Date.now();pushDoc(k,v);
+ var sv=r.data[0].value||{},lv=CACHE[k].v;if((sv.pv||0)!==(lv.pv||0)||sv.nom!==lv.nom)stat('❌ Votre modification n’est pas enregistrée sur le serveur (fiche '+k.slice(7)+')',1);else stat('✅ Fiche enregistrée sur le serveur',0)}
+function pushPerson(p){var k='person:'+p.id,v=pj(p),o=CACHE[k];
+ if(p.photo&&/^data:/.test(p.photo)&&!(PHC[p.id]&&PHC[p.id].d===p.photo)){avPublish(p);return}
+ if(!p.photo&&p.pv&&PHC[p.id]&&PHC[p.id].v>=p.pv)v.pv=0;
+ if(o&&sjn(o.v)===sjn(v))return;var ch=!o||(o.v.pv||0)!==(v.pv||0)||o.v.nom!==v.nom;v.ut=Date.now();pushDoc(k,v);
  if(ch&&SDB&&SDB.sb)setTimeout(function(){verifyPerson(k).catch(function(){})},2500)}
 function pushPeople(){if(!ME||!ME.approved)return;var seen={};Object.keys(dupOf).forEach(function(i){seen['person:'+i]=1});people.forEach(function(p){seen['person:'+p.id]=1;if(canEdit(p))pushPerson(p)});
  if(ADMIN)Object.keys(CACHE).forEach(function(k){if(k.indexOf('person:')===0&&!seen[k])rem(k)})}
@@ -1528,7 +1531,7 @@ function supN(uid,b,a){a.filter(function(x){return b.indexOf(x)<0}).forEach(func
 var put_s=put;put=function(k,v){var b=(CACHE[k]&&CACHE[k].v.skills)||[],r=put_s.apply(this,arguments);if(k.indexOf('sup:')===0&&ADMIN)supN(k.slice(4),b,(v&&v.skills)||[]);return r};
 var rem_s=rem;rem=function(k){var b=(CACHE[k]&&CACHE[k].v.skills)||[],r=rem_s.apply(this,arguments);if(k.indexOf('sup:')===0&&ADMIN)supN(k.slice(4),b,[]);return r};
 function ownUid(){var a=USERS.filter(function(u){return u.role==='admin'&&u.approved}).sort(function(x,y){return String(x.c||'').localeCompare(String(y.c||''))});return a.length?a[0].uid:''}
-var RF0=Date.now(),APP_V='v12 · 15 déc.';
+var RF0=Date.now(),APP_V='v13 · 15 déc.';
 (function(){document.title='ARK · Canaan Church · '+APP_V.split(' ')[0];[].forEach.call(document.querySelectorAll('.logo'),function(l){if(!l.querySelector('small')){var m=document.createElement('small');m.id='appv';m.textContent=' '+APP_V.split(' ')[0];m.style.cssText='font-size:11px;opacity:.7;font-weight:400;margin-left:4px';l.appendChild(m)}})})();
 function diagFiches(){var ks=Object.keys(CACHE).filter(function(k){return k.indexOf('person:')===0}),g={},li=0,it=[],t=Date.now();
  ks.forEach(function(k){var v=CACHE[k].v;if(v.uid)li++;var n=norm(v.nom);(g[n]=g[n]||[]).push(v)});
@@ -1548,7 +1551,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-sqy]
 async function roleRefresh(){try{await poll()}catch(e){}DB.restore().then(function(u2){if(u2&&(u2.role!==ME.role||u2.approved!==ME.approved)){location.reload();return}rebuild();if(curView==='acad')renderA();if(curView==='me')renderMe()}).catch(function(){})}
 var sqSig='';setInterval(function(){if(!ME||!ME.approved)return;
  Object.keys(CACHE).filter(function(k){return k.indexOf('dec:'+ME.uid+':')===0&&CACHE[k].v.rf&&CACHE[k].v.at>RF0-120000&&!NK['rf'+k]}).forEach(function(k){NK['rf'+k]=1;roleRefresh()});
- try{slimMine()}catch(e){}var l=supQ(),t=document.querySelector('#tabs [data-v="acad"]');
+ try{phMigrate()}catch(e){}var l=supQ(),t=document.querySelector('#tabs [data-v="acad"]');
  if(t){var bd=t.querySelector('.pdn');if(!bd){bd=document.createElement('i');bd.className='pdn';t.appendChild(bd)}bd.textContent=l.length;bd.hidden=!l.length}
  var sig=JSON.stringify([l,mySupSkills()]);if(sig===sqSig)return;sqSig=sig;
  var sk='sq_sq_'+ME.uid,old=null;try{old=JSON.parse(localStorage.getItem(sk))}catch(e){}
@@ -1661,12 +1664,40 @@ async function delDoc(k,label,cb){var old=CACHE[k];if(!old)return;delete CACHE[k
  if(!e&&n){stat('✅ '+label,0);if(cb)cb();return}
  CACHE[k]=old;snapJ[k]=sj(old.v);rebuild();renderA();try{renderAdm()}catch(x){}
  stat('❌ Refusé par le serveur : '+(e?e.message:'aucune ligne supprimée (droits insuffisants)'),1)}
-async function sqlCheck(){if(!ADMIN||!SDB||!SDB.sb)return;var r=await SDB.sb.rpc('ark_sql_version');if(r.error||+r.data<9)stat('⚠️ Le script SQL n’est pas à jour dans Supabase : relancez squad-setup.sql (SQL Editor → Run)',1)}
+async function sqlCheck(){if(!ADMIN||!SDB||!SDB.sb)return;var r=await SDB.sb.rpc('ark_sql_version');if(r.error||+r.data<10)stat('⚠️ Le script SQL n’est pas à jour dans Supabase : relancez squad-setup.sql (SQL Editor → Run)',1)}
 setTimeout(function(){if(ME&&ME.approved)sqlCheck().catch(function(){})},6000);
 async function fetchDocs(sb,keys){var got={},failed=[],ch=[],pk=keys.filter(function(k){return k.indexOf('person:')===0}),ok=keys.filter(function(k){return k.indexOf('person:')!==0});
  for(var i=0;i<pk.length;i+=3)ch.push(pk.slice(i,i+3));for(var j=0;j<ok.length;j+=50)ch.push(ok.slice(j,j+50));
  async function one(c){for(var t=0;t<3;t++){try{var r=await sb.from('docs').select('key,value,owner').in('key',c);if(!r.error&&r.data){r.data.forEach(function(d){got[d.key]={v:d.value,o:d.owner}});return}}catch(e){}await new Promise(function(z){setTimeout(z,500*(t+1))})}c.forEach(function(k){failed.push(k)})}
  for(var q=0;q<ch.length;q+=4)await Promise.all(ch.slice(q,q+4).map(one));return{got:got,failed:failed}}
+var PHC={},avBusy={},phBusy=false,phT=null;
+function phLoad(){return caches.open('sq-data').then(function(C){return C.match('./__ph_'+ME.uid)}).then(function(h){return h?h.json():{}}).then(function(m){Object.keys(m).forEach(function(k){PHC[k]=m[k]})}).catch(function(){})}
+function phSave(){try{caches.open('sq-data').then(function(C){return C.put('./__ph_'+ME.uid,new Response(JSON.stringify(PHC)))}).catch(function(){})}catch(e){}}
+function phFill(){people.forEach(function(p){if(p.pv&&PHC[p.id]&&PHC[p.id].d)p.photo=PHC[p.id].d})}
+function phApply(pid){var d=PHC[pid]&&PHC[pid].d;if(!d)return;[].forEach.call(document.querySelectorAll('.av[data-ph="'+pid+'"]'),function(el){el.innerHTML='<img alt="" src="'+esc(d)+'">'})}
+function phKick(){clearTimeout(phT);phT=setTimeout(phSync,300)}
+async function avGet(ids){if(SDB&&SDB.sb){for(var t=0;t<3;t++){try{var r=await SDB.sb.from('avatars').select('pid,v,d').in('pid',ids);if(!r.error&&r.data)return r.data}catch(e){}await new Promise(function(z){setTimeout(z,500*(t+1))})}return[]}
+ var m={};try{m=JSON.parse(localStorage.getItem('sq_av')||'{}')}catch(e){}return ids.filter(function(i){return m[i]}).map(function(i){return{pid:i,v:m[i].v,d:m[i].d}})}
+async function phSync(){if(phBusy||!ME||!ME.approved)return;var need=people.filter(function(p){return p.pv&&(!PHC[p.id]||PHC[p.id].v<p.pv)}).map(function(p){return p.id});if(!need.length)return;phBusy=true;
+ try{for(var i=0;i<need.length;i+=4){var rows=await avGet(need.slice(i,i+4));rows.forEach(function(r){PHC[r.pid]={v:+r.v,d:r.d}})}}catch(e){}
+ phBusy=false;phSave();phFill();need.forEach(phApply)}
+function shrinkData(d){return new Promise(function(ok){var i=new Image();i.onload=function(){try{var m=Math.min(i.width,i.height),z=256,c=document.createElement('canvas');c.width=c.height=z;c.getContext('2d').drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,z,z);ok(c.toDataURL('image/jpeg',.8))}catch(e){ok(d)}};i.onerror=function(){ok(d)};i.src=d})}
+async function avUpload(pid,d){var ver=Date.now();
+ if(SDB&&SDB.sb){var r=await SDB.sb.from('avatars').upsert({pid:pid,d:d,v:ver,owner:ME.uid});
+  if(r.error){stat('❌ Photo non enregistrée : '+r.error.message+(r.error.code?' ['+r.error.code+']':''),1);return 0}
+  var c=await SDB.sb.from('avatars').select('v').eq('pid',pid).limit(1);
+  if(!c.data||!c.data[0]||+c.data[0].v!==ver){stat('❌ Photo refusée par le serveur (droits insuffisants ou script SQL non appliqué)',1);return 0}}
+ else{var m={};try{m=JSON.parse(localStorage.getItem('sq_av')||'{}')}catch(e){}m[pid]={v:ver,d:d};try{localStorage.setItem('sq_av',JSON.stringify(m))}catch(e){}}
+ return ver}
+async function avPublish(p){var pid=p.id;if(avBusy[pid])return;avBusy[pid]=1;
+ try{var d=p.photo;if(d.length>70000)d=await shrinkData(d);var ver=await avUpload(pid,d);if(!ver)return;
+  PHC[pid]={v:ver,d:d};phSave();var q=people.filter(function(x){return x.id===pid})[0]||p;q.photo=d;q.pv=ver;
+  var v2=pj(q);v2.pv=ver;v2.ut=Date.now();pushDoc('person:'+pid,v2);phApply(pid);
+  if(SDB&&SDB.sb)setTimeout(function(){verifyPerson('person:'+pid).catch(function(){})},2500)}
+ finally{avBusy[pid]=0}}
+function phMigrate(){var p=myP();if(p&&p.photo&&!p.pv&&/^data:/.test(p.photo)&&canEdit(p))pushPerson(p);
+ if(ADMIN){var u=people.filter(function(x){return !x.uid&&x.photo&&!x.pv&&/^data:/.test(x.photo)})[0];if(u)pushPerson(u)}}
+var rb_s=rebuild;rebuild=function(){var r=rb_s.apply(this,arguments);try{phFill();phKick()}catch(e){}return r};
 var slimDone={};function slimMine(){var p=myP();if(!p||!p.photo||p.photo.length<70000||slimDone[p.id]||!canEdit(p))return;slimDone[p.id]=1;var i=new Image();i.onload=function(){var m=Math.min(i.width,i.height),z=256,c=document.createElement('canvas');c.width=c.height=z;c.getContext('2d').drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,z,z);p.photo=c.toDataURL('image/jpeg',.8);pushPerson(p)};i.src=p.photo}
 async function presPoll(){var r=await SDB.sb.from('presence').select('uid').gt('at',new Date(Date.now()-180000).toISOString());if(r.error)return;var n=Date.now(),ch=false;(r.data||[]).forEach(function(d){if(d.uid===ME.uid)return;SEENON[d.uid]=n;if(!ONL[d.uid]){ONL[d.uid]=1;ch=true}});if(ch)onPaint()}
 function outbox(){try{return JSON.parse(localStorage.getItem('sq_out_'+ME.uid))||{}}catch(e){return{}}}
@@ -1731,7 +1762,7 @@ function showAuth(){$('auth').hidden=false;$('au_f').hidden=false;$('au_w').hidd
 function showPending(){$('auth').hidden=false;$('au_f').hidden=true;$('au_w').hidden=false;$('au_wt').textContent='Compte créé : en attente d’approbation par le coordinateur.'}
 async function enter(u){ME=u;ADMIN=u.role==='admin'&&u.approved;if(!u.approved){showPending();return}
  $('auth').hidden=true;document.body.classList.toggle('member',!ADMIN);$('me').textContent=u.nom+(ADMIN?' · admin':'');
- var d=await DB.load();CACHE={};d.forEach(function(x){CACHE[x.key]={v:x.v,o:x.o}});
+ var d=await DB.load();CACHE={};d.forEach(function(x){CACHE[x.key]={v:x.v,o:x.o}});try{await phLoad()}catch(e){}
  if(ADMIN&&!Object.keys(CACHE).some(function(k){return k.indexOf('person:')===0||k==='teams'})){
   people.forEach(function(p){put('person:'+p.id,pj(p))});put('teams',clone(teams));put('projects',clone(projects));put('catalog',clone(catalog));put('comps',clone(comps));
   Object.keys(acad.skills).forEach(function(k){var x=acad.skills[k];x.modules.forEach(function(m){put('mod:'+m.id,{id:m.id,skill:x.name,nom:m.nom,pts:m.pts,by:m.by,at:m.at});Object.keys(m.done||{}).forEach(function(pid){put('acq:'+m.id+':'+pid,{mid:m.id,pid:+pid,st:'valid',at:m.done[pid]})})})})}
