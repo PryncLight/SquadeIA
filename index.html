@@ -1529,7 +1529,7 @@ var put_s=put;put=function(k,v){var b=(CACHE[k]&&CACHE[k].v.skills)||[],r=put_s.
 var rem_s=rem;rem=function(k){var b=(CACHE[k]&&CACHE[k].v.skills)||[],r=rem_s.apply(this,arguments);if(k.indexOf('sup:')===0&&ADMIN)supN(k.slice(4),b,[]);return r};
 function ownUid(){var a=USERS.filter(function(u){return u.role==='admin'&&u.approved}).sort(function(x,y){return String(x.c||'').localeCompare(String(y.c||''))});return a.length?a[0].uid:''}
 var RF0=Date.now(),APP_V='v11 · 15 déc.';
-(function(){var d=document.createElement('div');d.id='appv';d.textContent='ARK '+APP_V;d.style.cssText='position:fixed;left:10px;bottom:6px;font-size:10px;opacity:.45;pointer-events:none;z-index:5';document.body.appendChild(d)})();
+(function(){document.title='ARK · Canaan Church · '+APP_V.split(' ')[0];[].forEach.call(document.querySelectorAll('.logo'),function(l){if(!l.querySelector('small')){var m=document.createElement('small');m.id='appv';m.textContent=' '+APP_V.split(' ')[0];m.style.cssText='font-size:11px;opacity:.7;font-weight:400;margin-left:4px';l.appendChild(m)}})})();
 function diagFiches(){var ks=Object.keys(CACHE).filter(function(k){return k.indexOf('person:')===0}),g={},li=0,it=[],t=Date.now();
  ks.forEach(function(k){var v=CACHE[k].v;if(v.uid)li++;var n=norm(v.nom);(g[n]=g[n]||[]).push(v)});
  Object.keys(g).forEach(function(n){var l=g[n];if(l.length<2)return;it.push({k:'dg'+n+t,ic:'👥',t:l[0].nom+' · '+l.length+' fiches',m:l.map(function(v){return '#'+String(v.id).slice(-5)+' '+(v.uid?'lié':'non lié')+' · '+(v.photo?Math.round(v.photo.length/1024)+' Ko':'sans photo')+(v.ut?' · modifiée':'')}).join(' | '),at:0,ns:1})});
