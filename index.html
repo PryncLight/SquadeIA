@@ -1072,7 +1072,7 @@ var SDB={sb:null,init:async function(c){var get=function(src){return new Promise
   var both=await Promise.all([sb.from('docs').select(col).not('key','like','msg:%'),sb.from('docs').select(col).like('key','msg:%').order('key',{ascending:false}).limit(400)]),r1=both[0],r2=both[1];
   this.ok=!(r1.error||r2.error);if(!this.ok)return Object.keys(old).map(function(k){return{key:k,v:old[k].v,o:old[k].o}});
   var list=r1.data.concat(r2.data),me=this;me.seen={};me.since=me.since||'1970-01-01';list.forEach(function(d){me.seen[d.key]=d.updated_at;if(d.updated_at>me.since)me.since=d.updated_at});var need=list.filter(function(d){return !old[d.key]||old[d.key].t!==d.updated_at}).map(function(d){return d.key}),got={},now={};
-  var ch=[];for(var i=0;i<need.length;i+=50)ch.push(need.slice(i,i+50));for(var j=0;j<ch.length;j+=4){var rs=await Promise.all(ch.slice(j,j+4).map(function(c){return sb.from('docs').select('key,value').in('key',c)}));rs.forEach(function(r){(r.data||[]).forEach(function(d){got[d.key]=d.value})})}
+  var fr=await fetchDocs(sb,need);Object.keys(fr.got).forEach(function(k){got[k]=fr.got[k].v});me.retry=(me.retry||[]).concat(fr.failed);
   list.forEach(function(d){if(d.key in got)now[d.key]={t:d.updated_at,v:got[d.key],o:d.owner};else if(old[d.key])now[d.key]={t:old[d.key].t,v:old[d.key].v,o:d.owner}});
   try{if(C)await C.put(url,new Response(JSON.stringify(now)))}catch(e){}
   return Object.keys(now).map(function(k){return{key:k,v:now[k].v,o:now[k].o}})},
@@ -1528,7 +1528,7 @@ function supN(uid,b,a){a.filter(function(x){return b.indexOf(x)<0}).forEach(func
 var put_s=put;put=function(k,v){var b=(CACHE[k]&&CACHE[k].v.skills)||[],r=put_s.apply(this,arguments);if(k.indexOf('sup:')===0&&ADMIN)supN(k.slice(4),b,(v&&v.skills)||[]);return r};
 var rem_s=rem;rem=function(k){var b=(CACHE[k]&&CACHE[k].v.skills)||[],r=rem_s.apply(this,arguments);if(k.indexOf('sup:')===0&&ADMIN)supN(k.slice(4),b,[]);return r};
 function ownUid(){var a=USERS.filter(function(u){return u.role==='admin'&&u.approved}).sort(function(x,y){return String(x.c||'').localeCompare(String(y.c||''))});return a.length?a[0].uid:''}
-var RF0=Date.now(),APP_V='v11 · 15 déc.';
+var RF0=Date.now(),APP_V='v12 · 15 déc.';
 (function(){document.title='ARK · Canaan Church · '+APP_V.split(' ')[0];[].forEach.call(document.querySelectorAll('.logo'),function(l){if(!l.querySelector('small')){var m=document.createElement('small');m.id='appv';m.textContent=' '+APP_V.split(' ')[0];m.style.cssText='font-size:11px;opacity:.7;font-weight:400;margin-left:4px';l.appendChild(m)}})})();
 function diagFiches(){var ks=Object.keys(CACHE).filter(function(k){return k.indexOf('person:')===0}),g={},li=0,it=[],t=Date.now();
  ks.forEach(function(k){var v=CACHE[k].v;if(v.uid)li++;var n=norm(v.nom);(g[n]=g[n]||[]).push(v)});
@@ -1548,7 +1548,7 @@ document.addEventListener('click',function(e){var b=e.target.closest('[data-sqy]
 async function roleRefresh(){try{await poll()}catch(e){}DB.restore().then(function(u2){if(u2&&(u2.role!==ME.role||u2.approved!==ME.approved)){location.reload();return}rebuild();if(curView==='acad')renderA();if(curView==='me')renderMe()}).catch(function(){})}
 var sqSig='';setInterval(function(){if(!ME||!ME.approved)return;
  Object.keys(CACHE).filter(function(k){return k.indexOf('dec:'+ME.uid+':')===0&&CACHE[k].v.rf&&CACHE[k].v.at>RF0-120000&&!NK['rf'+k]}).forEach(function(k){NK['rf'+k]=1;roleRefresh()});
- var l=supQ(),t=document.querySelector('#tabs [data-v="acad"]');
+ try{slimMine()}catch(e){}var l=supQ(),t=document.querySelector('#tabs [data-v="acad"]');
  if(t){var bd=t.querySelector('.pdn');if(!bd){bd=document.createElement('i');bd.className='pdn';t.appendChild(bd)}bd.textContent=l.length;bd.hidden=!l.length}
  var sig=JSON.stringify([l,mySupSkills()]);if(sig===sqSig)return;sqSig=sig;
  var sk='sq_sq_'+ME.uid,old=null;try{old=JSON.parse(localStorage.getItem(sk))}catch(e){}
@@ -1663,6 +1663,11 @@ async function delDoc(k,label,cb){var old=CACHE[k];if(!old)return;delete CACHE[k
  stat('❌ Refusé par le serveur : '+(e?e.message:'aucune ligne supprimée (droits insuffisants)'),1)}
 async function sqlCheck(){if(!ADMIN||!SDB||!SDB.sb)return;var r=await SDB.sb.rpc('ark_sql_version');if(r.error||+r.data<9)stat('⚠️ Le script SQL n’est pas à jour dans Supabase : relancez squad-setup.sql (SQL Editor → Run)',1)}
 setTimeout(function(){if(ME&&ME.approved)sqlCheck().catch(function(){})},6000);
+async function fetchDocs(sb,keys){var got={},failed=[],ch=[],pk=keys.filter(function(k){return k.indexOf('person:')===0}),ok=keys.filter(function(k){return k.indexOf('person:')!==0});
+ for(var i=0;i<pk.length;i+=3)ch.push(pk.slice(i,i+3));for(var j=0;j<ok.length;j+=50)ch.push(ok.slice(j,j+50));
+ async function one(c){for(var t=0;t<3;t++){try{var r=await sb.from('docs').select('key,value,owner').in('key',c);if(!r.error&&r.data){r.data.forEach(function(d){got[d.key]={v:d.value,o:d.owner}});return}}catch(e){}await new Promise(function(z){setTimeout(z,500*(t+1))})}c.forEach(function(k){failed.push(k)})}
+ for(var q=0;q<ch.length;q+=4)await Promise.all(ch.slice(q,q+4).map(one));return{got:got,failed:failed}}
+var slimDone={};function slimMine(){var p=myP();if(!p||!p.photo||p.photo.length<70000||slimDone[p.id]||!canEdit(p))return;slimDone[p.id]=1;var i=new Image();i.onload=function(){var m=Math.min(i.width,i.height),z=256,c=document.createElement('canvas');c.width=c.height=z;c.getContext('2d').drawImage(i,(i.width-m)/2,(i.height-m)/2,m,m,0,0,z,z);p.photo=c.toDataURL('image/jpeg',.8);pushPerson(p)};i.src=p.photo}
 async function presPoll(){var r=await SDB.sb.from('presence').select('uid').gt('at',new Date(Date.now()-180000).toISOString());if(r.error)return;var n=Date.now(),ch=false;(r.data||[]).forEach(function(d){if(d.uid===ME.uid)return;SEENON[d.uid]=n;if(!ONL[d.uid]){ONL[d.uid]=1;ch=true}});if(ch)onPaint()}
 function outbox(){try{return JSON.parse(localStorage.getItem('sq_out_'+ME.uid))||{}}catch(e){return{}}}
 function saveOut(o){try{localStorage.setItem('sq_out_'+ME.uid,JSON.stringify(o))}catch(e){}}
@@ -1675,7 +1680,7 @@ async function poll1(){var sb=SDB.sb,from=new Date(Date.parse(SDB.since||0)-3000
  var r=await sb.from('docs').select('key,updated_at').gt('updated_at',from).order('updated_at').limit(200);if(r.error)return 0;
  var need=r.data.filter(function(d){return SDB.seen[d.key]!==d.updated_at});need.forEach(function(d){beat(d.key)});
  var keys=need.map(function(d){return d.key}).filter(function(k){return k.indexOf('rx:on:')!==0});
- if(keys.length){var g=await sb.from('docs').select('key,value,owner').in('key',keys);if(g.error)return 0;g.data.forEach(function(d){onRemote({key:d.key,v:d.value,o:d.owner})})}
+ keys=keys.concat(SDB.retry||[]);SDB.retry=[];if(keys.length){var fr=await fetchDocs(sb,keys);Object.keys(fr.got).forEach(function(k){onRemote({key:k,v:fr.got[k].v,o:fr.got[k].o})});SDB.retry=fr.failed;if(fr.failed.length)stat('⚠️ Réseau lent : '+fr.failed.length+' mise(s) à jour en attente, nouvel essai automatique',1)}
  need.forEach(function(d){SDB.seen[d.key]=d.updated_at;if(d.updated_at>SDB.since)SDB.since=d.updated_at});return r.data.length}
 async function resync(){var d=await DB.load();if(!SDB.ok)return;var has={},o=outbox();d.forEach(function(x){has[x.key]=1;if(!(x.key in o))onRemote(x)});
  Object.keys(CACHE).forEach(function(k){if(!has[k]&&!(k in o)&&!PEND[k]&&k.indexOf('msg:')!==0)onRemote({key:k,v:null})})}
