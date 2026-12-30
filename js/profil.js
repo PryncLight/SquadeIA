@@ -10,7 +10,7 @@ function reglages(){
  var item=function(id,t){return '<button type="button" class="mbr" id="'+id+'"><span class="mbn"><b>'+t+'</b></span><span aria-hidden="true">›</span></button>'};
  showDr('<button class="x" id="cl" aria-label="Fermer">×</button><div class="hd"><h2>Réglages</h2></div>'
   +'<div class="sec"><h4>Compte</h4>'+item('rg_info','Mes informations et ma photo')+item('rg_pw','Mot de passe')+'</div>'
-  +'<div class="sec"><h4>Langue des cours</h4><div class="row" style="gap:8px">'+Object.keys(LANGS).map(function(k){return '<button type="button" class="'+(LANG===k?'btn':'ghost')+' sm" data-lang="'+k+'">'+LANGS[k]+'</button>'}).join('')+'</div></div>'
+  +'<div class="sec"><h4>Langue</h4><div class="row" style="gap:8px">'+Object.keys(LANGS).map(function(k){return '<button type="button" class="'+(LANG===k?'btn':'ghost')+' sm" data-lang="'+k+'">'+LANGS[k]+'</button>'}).join('')+'</div></div>'
   +'<div class="sec">'+item('rg_out','Se déconnecter')+'</div>');
  $('rg_info').onclick=function(){var p=myP();closeAll();if(p)openForm(p)};
  $('rg_pw').onclick=function(){pwPanel()};

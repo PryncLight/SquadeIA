@@ -11,6 +11,7 @@
 - js/emojis.js : emojis vers icônes
 - js/complements.js : ajouts récents et service worker
 - js/profil.js : page Réglages et liste des membres
+- js/langue.js : traduction de l'interface (tout nouveau texte doit y être ajouté)
 - css/redesign.css : retouches du redesign
 Ce découpage suit l’ordre d’origine du code, pas des thèmes stricts : cherche le nom de la fonction dans tout js/ avant de modifier.
 - Hébergement : GitHub Pages. Base : Supabase (squad-setup.sql, relançable en entier).

@@ -17,3 +17,7 @@
 - [ ] Lot 3 : nouveau skill (description, couleur, icône)
 - [ ] Lot 4 : validation plein écran, liste des supérieurs avec photo
 - [ ] Lot 5 : compositions en paysage
+
+## Langues
+- [x] Interface principale traduite (js/langue.js). Malgache à relire par une personne.
+- [ ] Écrans secondaires (gestion détaillée, messages d'alerte, compositions) à compléter.
