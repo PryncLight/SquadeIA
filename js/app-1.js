@@ -26,7 +26,7 @@ var backTo='';
 function holders(n){var k=norm(n),out=[];people.forEach(function(p){(p.sk||[]).forEach(function(s){if(norm(s.n)===k)out.push({p:p,l:s.l})})});out.sort(function(a,b){return b.l-a.l||a.p.nom.localeCompare(b.p.nom,'fr')});return out}
 function rankOf(p,n){var h=holders(n),me=null;h.forEach(function(x){if(x.p.id===p.id)me=x});if(!me)return null;return{r:1+h.filter(function(x){return x.l>me.l}).length,n:h.length}}
 function ord(r){return r===1?'1er':r+'e'}
-function showDr(html){$('dr').innerHTML=html;$('md').classList.remove('on');$('ov').classList.add('on');$('dr').classList.add('on');$('dr').scrollTop=0}
+function showDr(html){$('dr').classList.remove('sheet');$('dr').innerHTML=html;$('md').classList.remove('on');$('ov').classList.add('on');$('dr').classList.add('on');$('dr').scrollTop=0}
 function rankView(n,from){
  backTo=from||'';
  var h=holders(n),mx=h.length&&h[0].l>0?h[0].l:1;

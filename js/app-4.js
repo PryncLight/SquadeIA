@@ -90,7 +90,7 @@ function authUI(){var fg=amode==='fg';$('au_n').style.display=amode==='up'?'':'n
 function showAuth(){$('auth').hidden=false;$('au_f').hidden=false;$('au_w').hidden=true;$('au_mode').textContent=DB===SDB?'Réseau en ligne · synchronisation en direct':DB===LDB?'Mode démo local (données dans ce navigateur uniquement)':'Hors ligne';authUI()}
 function showPending(){$('auth').hidden=false;$('au_f').hidden=true;$('au_w').hidden=false;$('au_wt').textContent='Compte créé : en attente d’approbation par le coordinateur.'}
 async function enter(u){ME=u;ADMIN=u.role==='admin'&&u.approved;if(!u.approved){showPending();return}
- $('auth').hidden=true;document.body.classList.toggle('member',!ADMIN);$('me').textContent=u.nom+(ADMIN?' · admin':'');
+ $('auth').hidden=true;document.body.classList.toggle('member',!ADMIN);$('me').textContent=u.nom+(ADMIN?' · COO':'');
  var d=await DB.load();CACHE={};d.forEach(function(x){CACHE[x.key]={v:x.v,o:x.o}});try{await phLoad()}catch(e){}
  if(ADMIN&&!Object.keys(CACHE).some(function(k){return k.indexOf('person:')===0||k==='teams'})){
   people.forEach(function(p){put('person:'+p.id,pj(p))});put('teams',clone(teams));put('projects',clone(projects));put('catalog',clone(catalog));put('comps',clone(comps));

@@ -22,7 +22,7 @@ function fiche(id){
  +'<div class="act"><button class="ghost" id="ed">Modifier</button><button class="ghost" id="del">Supprimer</button></div>';
  $('ov').classList.add('on');$('dr').classList.add('on');
 }
-function closeAll(){['ov','dr','md','md2','md3','md4','md5'].forEach(function(i){$(i).classList.remove('on')})}
+function closeAll(){$('dr').classList.remove('sheet');['ov','dr','md','md2','md3','md4','md5'].forEach(function(i){$(i).classList.remove('on')})}
 function openForm(p){
  editId=p?p.id:null;photo=p&&p.photo||'';
  $('mt').textContent=p?'Modifier la fiche':'Nouvelle personne';
