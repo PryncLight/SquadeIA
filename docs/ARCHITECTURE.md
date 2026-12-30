@@ -1,5 +1,16 @@
 # Architecture
-- PWA : un seul index.html (HTML, CSS et plusieurs scripts), sw.js, manifest.webmanifest.
+- PWA : index.html (structure), css/, js/, sw.js, manifest.webmanifest.
+
+## Fichiers (chargés dans cet ordre)
+- css/base.css, shell.css, superieurs.css, comptes.css : styles
+- js/minuteries.js, icones-svg.js : réglages d’affichage
+- js/app-1.js : données, compétences, classement
+- js/app-2.js : fiches, formulaires, export
+- js/app-3.js : comptes, synchro, académie, messagerie, gestion
+- js/app-4.js : photos, envoi hors ligne, connexion, démarrage
+- js/emojis.js : emojis vers icônes
+- js/complements.js : ajouts récents et service worker
+Ce découpage suit l’ordre d’origine du code, pas des thèmes stricts : cherche le nom de la fonction dans tout js/ avant de modifier.
 - Hébergement : GitHub Pages. Base : Supabase (squad-setup.sql, relançable en entier).
 - Bibliothèque : supabase.min.js en local, CDN en secours.
 - Tables : profiles, docs (clé/valeur), media, presence, avatars.

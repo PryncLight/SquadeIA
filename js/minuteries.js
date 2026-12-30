@@ -1,0 +1,1 @@
+(function(){var si=window.setInterval;window.setInterval=function(f,t){if(typeof f!=='function'||t>=5000)return si.apply(window,arguments);return si(function(){if(!document.hidden)f()},t)}})()

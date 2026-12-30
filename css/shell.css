@@ -1,0 +1,18 @@
+button,select,input:not([type=checkbox]):not([type=radio]){min-height:44px}
+:focus-visible{outline:2px solid var(--o);outline-offset:2px}
+.bk{margin:0 0 14px}.bk[hidden]{display:none}#adm_q{width:100%;margin-bottom:12px}
+body.isco #tabs [data-v=overview],body.isco #tabs [data-v=people],body.isco #tabs [data-v=teams],body.isco #tabs [data-v=projects]{display:none!important}
+.hub{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:16px}
+.hub button{position:relative;display:flex;flex-direction:column;align-items:flex-start;justify-content:space-between;gap:18px;min-height:112px;padding:16px;background:#1c1d22;border:1px solid var(--line);border-radius:14px;color:inherit;font-size:16px;text-align:left}
+.hub button:hover,.hub button:active{border-color:var(--o)}.hub i{font-style:normal;font-size:26px;color:var(--o)}
+.hub em{position:absolute;top:12px;right:12px;font-style:normal;font-weight:700;color:var(--o);font-size:20px}
+#v_acad .ac{display:block}
+#v_acad .al{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;position:static;max-height:none;overflow:visible;width:auto}
+#v_acad .al>input,#v_acad .al>.ad{grid-column:1/-1}
+#v_acad[data-step=list] .ac>main,#v_acad[data-step=list] .ac>.ar,#v_acad[data-step=prog] .al,#v_acad[data-step=prog] .ar,#v_acad[data-step=rank] .al,#v_acad[data-step=rank] .ac>main{display:none}
+#v_acad .ac>main,#v_acad .ar{max-width:760px;position:static;max-height:none}
+.ann h3{cursor:pointer;min-height:32px;display:flex;justify-content:space-between;align-items:center;margin:0}
+.ann h3::after{content:'−';color:var(--o);font-size:22px}.ann.fold h3::after{content:'+'}.ann.fold>*:not(h3){display:none!important}
+@media(min-width:900px){body.shell{padding-left:208px}body.shell #tabs{position:fixed;left:0;top:0;bottom:0;right:auto;width:208px;flex-direction:column;flex-wrap:nowrap;gap:4px;padding:80px 10px 10px;margin:0;border:0;border-right:1px solid var(--line);background:#131418;z-index:40}
+body.shell #tabs .tab{display:flex;gap:10px;align-items:center;justify-content:flex-start;width:100%;min-height:48px;border:0;border-left:3px solid transparent;border-radius:8px}body.shell #tabs .tab.on{border-left-color:var(--o)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

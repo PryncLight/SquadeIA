@@ -13,9 +13,10 @@
 
 ## Git
 - Une tâche = une branche = une Pull Request. Jamais de commit direct sur main.
-- index.html est un seul gros fichier : UNE SEULE tâche à la fois peut le modifier.
+- Deux tâches en parallèle ne modifient jamais le même fichier : note tes fichiers dans ta tâche et lis les Pull Requests ouvertes.
 - Avant de commencer, pars de la dernière version de main.
-- Modifie par petits remplacements ciblés, ne réécris jamais tout index.html.
+- Modifie par petits remplacements ciblés, ne réécris jamais un fichier entier.
+- Les fichiers js/ partagent les mêmes noms globaux et se chargent dans l’ordre d’index.html : un code exécuté au chargement ne doit rien utiliser d’un fichier suivant.
 
 ## Rôles
 - Code : logique et synchronisation
@@ -23,8 +24,11 @@
 - Animation : transitions et sons
 - Sécurité : squad-setup.sql et relecture de chaque PR
 
+## Mise en ligne (après fusion, une seule personne, dans sa propre petite Pull Request)
+- `python3 outils/versionner.py <numéro suivant>`
+
 ## Avant de finir
 - `python3 outils/verifier.py` doit réussir.
 - Teste en mode démo : index.html?demo=1
-- Si index.html change, augmente la version du cache dans sw.js.
+- Ne change PAS le numéro de version dans ta branche (cela créerait des conflits) : il se change une seule fois, sur main, avant la mise en ligne.
 - Mets à jour le fichier de tâche et docs/ETAT.md.

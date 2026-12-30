@@ -6,7 +6,7 @@ Branche : decoupage
 Fichiers autorisés : index.html, css/, js/, sw.js, outils/, docs/
 
 ## Passation
-Fait : rien
-Reste à faire : tout
-Non vérifié :
-Prochaine étape exacte : lister les blocs style et script d'index.html et proposer le découpage avant de modifier.
+Fait : découpage en css/ et js/, versionner.py, verifier.py, sw.js
+Reste à faire : test réel après mise en ligne
+Non vérifié : compte réel, hors ligne installé, APK
+Prochaine étape exacte : se connecter avec un compte réel et essayer chaque onglet.
