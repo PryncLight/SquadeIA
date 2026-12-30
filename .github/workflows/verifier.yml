@@ -1,0 +1,8 @@
+name: Vérifier
+on: [pull_request]
+jobs:
+  syntaxe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 outils/verifier.py
