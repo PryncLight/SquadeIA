@@ -11,9 +11,9 @@
 ## Avancement
 - [x] Bug : cartes d'Apprendre qui débordent
 - [x] Lot 1 : noms sous les icônes, nouveau message depuis le bas, badge « COO » en haut, emoji du salon vide
-- [ ] Lot 2a : classement (podium, carte « Votre position », 2 colonnes sur ordinateur)  <- PROCHAINE ÉTAPE
-- [ ] Lot 2b : engrenage et Réglages, onglet Membres, téléphones et emails visibles
-- [ ] Lot 2c : badges avec description, fiche PDF
+- [x] Lot 2a : classement (carte « Votre position », podium numéroté, 2 colonnes sur ordinateur)
+- [x] Lot 2b : engrenage et Réglages, onglet Membres, téléphones et emails visibles (adresse réservée)
+- [ ] Lot 2c : badges avec description, fiche PDF  <- PROCHAINE ÉTAPE
 - [ ] Lot 3 : nouveau skill (description, couleur, icône)
 - [ ] Lot 4 : validation plein écran, liste des supérieurs avec photo
 - [ ] Lot 5 : compositions en paysage

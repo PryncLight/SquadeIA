@@ -1,5 +1,5 @@
-const C='sq-app-v8';
-const F=['./','css/base.css?v=8','css/shell.css?v=8','css/superieurs.css?v=8','css/comptes.css?v=8','css/redesign.css?v=8','js/minuteries.js?v=8','js/icones-svg.js?v=8','js/app-1.js?v=8','js/app-2.js?v=8','js/app-3.js?v=8','js/app-4.js?v=8','js/emojis.js?v=8','js/complements.js?v=8'];
+const C='sq-app-v10';
+const F=['./','css/base.css?v=10','css/shell.css?v=10','css/superieurs.css?v=10','css/comptes.css?v=10','css/redesign.css?v=10','js/minuteries.js?v=10','js/icones-svg.js?v=10','js/app-1.js?v=10','js/app-2.js?v=10','js/app-3.js?v=10','js/app-4.js?v=10','js/emojis.js?v=10','js/complements.js?v=10','js/profil.js?v=10'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(F)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>/^sq-app-/.test(n)&&n!==C).map(n=>caches.delete(n)))).then(()=>clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url),lib=/jsdelivr|unpkg|fonts\.g/.test(u.host);
